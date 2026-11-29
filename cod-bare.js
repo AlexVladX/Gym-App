@@ -159,7 +159,8 @@ function valideazaValoriManuale(v) {
     r[c] = x;
   }
   if (r.proteine + r.carbohidrati + r.grasimi > 100.5) return { ok: false, eroare: 'Proteinele, carbohidrații și grăsimile nu pot depăși împreună 100 g la 100 g.' };
-  if (r.fibre > r.carbohidrati + 0.5) return { ok: false, eroare: 'Fibrele fac parte din carbohidrați: nu pot fi mai multe decât ei.' };
+  // Fără regula „fibre ≤ carbohidrați”: pe etichetele din UE carbohidrații NU includ fibrele (sunt trecute separat),
+  // deci la semințe sau nuci fibrele pot fi mai multe decât carbohidrații (ex.: 7,8 g carbohidrați, 12,1 g fibre).
   return { ok: true, per100: r, avertizare: scanareBazeCod().plauzibilScanare(r) ? '' : 'Caloriile nu se potrivesc cu macronutrienții. Verifică încă o dată eticheta.' };
 }
 

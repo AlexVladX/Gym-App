@@ -103,6 +103,10 @@ test('valorile scrise de mână / citite de pe etichetă se verifică', () => {
   assert.match(C.valideazaValoriManuale({ kcal: '97', proteine: '60', carbohidrati: '40', grasimi: '5' }).eroare, /100 g la 100 g/);
   assert.match(C.valideazaValoriManuale({ kcal: '2000', proteine: '9', carbohidrati: '4', grasimi: '5' }).eroare, /calorii/);
   assert.match(C.valideazaValoriManuale({ kcal: '500', proteine: '9', carbohidrati: '4', grasimi: '5' }).avertizare, /nu se potrivesc/);
+  // Eticheta din UE (semințe): carbohidrații fără fibre, deci fibrele pot depăși carbohidrații — e corect, nu o eroare.
+  const seminte = C.valideazaValoriManuale({ kcal: '614', proteine: '23,6', carbohidrati: '7,8', grasimi: '51,6', fibre: '12,1' });
+  assert.equal(seminte.ok, true);
+  assert.equal(seminte.avertizare, '', 'caloriile se potrivesc (cu fibrele socotite separat)');
 });
 
 test('server: acțiunea „cod” validează codul; produsul se curăță; eticheta din poză', async () => {
