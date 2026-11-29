@@ -280,3 +280,121 @@ export function adresaCautareOFF(textCautat) {
   const q = new URLSearchParams({ search_terms: textCautat, search_simple: '1', action: 'process', json: '1', page_size: '6', fields: 'code,product_name,brands,nutriments,serving_size,serving_quantity' });
   return `/cgi/search.pl?${q}`;
 }
+
+// ---------- Etapa 7, funcția 4: codul de bare (acțiunea „cod”) și eticheta nutrițională (acțiunea „eticheta”) ----------
+
+// Cifra de control GS1 (EAN-13, EAN-8, UPC-A): ponderi 3 și 1 de la dreapta, fără cifra de control.
+function cifraControlGs1(cifre) {
+  let s = 0;
+  for (let i = 0; i < cifre.length; i++) s += Number(cifre[cifre.length - 1 - i]) * (i % 2 === 0 ? 3 : 1);
+  return (10 - (s % 10)) % 10;
+}
+// UPC-E (8 cifre, începe cu 0 sau 1) → UPC-A (12 cifre), după regulile GS1.
+function upcEInUpcA(cod) {
+  const ns = cod[0], d = cod.slice(1, 7), cc = cod[7];
+  const u = d[5];
+  let corp;
+  if (u <= '2') corp = d[0] + d[1] + u + '0000' + d[2] + d[3] + d[4];
+  else if (u === '3') corp = d[0] + d[1] + d[2] + '00000' + d[3] + d[4];
+  else if (u === '4') corp = d[0] + d[1] + d[2] + d[3] + '00000' + d[4];
+  else corp = d[0] + d[1] + d[2] + d[3] + d[4] + '0000' + u;
+  return ns + corp + cc;
+}
+// Validarea codului scanat sau scris. Întoarce { cod, format, variante } (variantele, pentru căutare în Open Food Facts).
+export function valideazaCodBare(v) {
+  const cod = String(v || '').replace(/[\s-]/g, '');
+  if (!/^\d+$/.test(cod)) throw new EroareScanare('cod_invalid', 'Codul trebuie să conțină doar cifre.', 400);
+  const ok = c => cifraControlGs1(c.slice(0, -1)) === Number(c[c.length - 1]);
+  if (cod.length === 13 && ok(cod)) return { cod, format: 'EAN-13', variante: [cod] };
+  if (cod.length === 12 && ok(cod)) return { cod, format: 'UPC-A', variante: [cod, '0' + cod] };
+  if (cod.length === 8 && ok(cod)) return { cod, format: 'EAN-8', variante: [cod] };
+  if (cod.length === 8 && (cod[0] === '0' || cod[0] === '1')) {
+    const a = upcEInUpcA(cod);
+    if (ok(a)) return { cod, format: 'UPC-E', variante: [a, '0' + a] };
+  }
+  throw new EroareScanare('cod_invalid', 'Codul nu e valid (cifra de control nu se potrivește). Verifică cifrele.', 400);
+}
+
+export const CAMPURI_PRODUS_OFF = ['code', 'product_name', 'product_name_ro', 'generic_name', 'generic_name_ro', 'brands', 'quantity', 'product_quantity',
+  'product_quantity_unit', 'serving_size', 'serving_quantity', 'serving_quantity_unit', 'nutriments'];
+const NUTRIENTI_OFF = ['energy-kcal_100g', 'energy-kj_100g', 'energy_100g', 'proteins_100g', 'carbohydrates_100g', 'fat_100g', 'fiber_100g', 'sugars_100g',
+  'saturated-fat_100g', 'energy-kcal_serving', 'energy-kj_serving', 'proteins_serving', 'carbohydrates_serving', 'fat_serving', 'fiber_serving'];
+export function adresaProdusOFF(cod) {
+  return `/api/v2/product/${encodeURIComponent(cod)}.json?fields=${CAMPURI_PRODUS_OFF.join(',')}`;
+}
+// Doar câmpurile de care e nevoie, curățate (textele scurtate, numerele verificate). Aplicația face restul verificărilor.
+export function produsOFFCurat(p) {
+  if (!p || typeof p !== 'object') return null;
+  const n = p.nutriments && typeof p.nutriments === 'object' ? p.nutriments : {};
+  const nutr = {};
+  for (const k of NUTRIENTI_OFF) { const x = numar(typeof n[k] === 'string' ? Number(n[k]) : n[k]); if (x != null && x < 100000) nutr[k] = x; }
+  const rez = { nutriments: nutr };
+  for (const k of ['code', 'product_name', 'product_name_ro', 'generic_name', 'generic_name_ro', 'brands', 'quantity', 'product_quantity_unit', 'serving_size', 'serving_quantity_unit']) {
+    const t = text(p[k], 160);
+    if (t) rez[k] = t;
+  }
+  for (const k of ['product_quantity', 'serving_quantity']) { const x = numar(Number(p[k])); if (x != null && x > 0 && x <= 100000) rez[k] = x; }
+  return rez;
+}
+
+// Eticheta nutrițională: Gemini doar CITEȘTE tabelul de pe ambalaj (valorile tipărite), nu estimează nimic.
+export const INSTRUCTIUNI_ETICHETA = `You read the nutrition facts table printed on a food package photo, for a personal nutrition app used in Romania.
+Rules:
+- Only transcribe values that are printed on the label. Never estimate, guess or compute values that are not printed.
+- Report values per 100 g (or per 100 ml for drinks) from the "per 100 g / la 100 g / pro 100 g" column. If the table only has values per serving, set per100 fields to null and fill perPortie with the printed serving values and portieGrame with the serving weight in grams if printed.
+- Energy: report kcal as printed; if only kJ is printed, report it in kj and leave kcal null.
+- "Carbohydrates" means total carbohydrates (glucide / carbohidrați), not sugars. "Fat" means total fat (grăsimi / lipide).
+- If the photo does not show a nutrition table, or it is unreadable, set lizibil to false and leave values null.
+- nume and marca: product name and brand only if clearly printed on the visible part; otherwise empty.
+Return only JSON following the schema.`;
+const NR = { type: 'number', nullable: true };
+const VALORI_ETICHETA = { type: 'object', properties: { kcal: NR, kj: NR, proteine: NR, carbohidrati: NR, grasimi: NR, fibre: NR, zahar: NR, saturate: NR, sare: NR } };
+export const SCHEMA_ETICHETA = {
+  type: 'object',
+  properties: { lizibil: { type: 'boolean' }, per100: VALORI_ETICHETA, perPortie: VALORI_ETICHETA, portieGrame: NR, unitate: { type: 'string', enum: ['g', 'ml'] }, nume: { type: 'string' }, marca: { type: 'string' }, observatii: { type: 'string' } },
+  required: ['lizibil', 'per100'],
+};
+export function corpCerereEticheta({ imagine, tip }) {
+  return {
+    systemInstruction: { parts: [{ text: INSTRUCTIUNI_ETICHETA }] },
+    contents: [{ role: 'user', parts: [{ inlineData: { mimeType: tip, data: imagine } }, { text: 'Citește tabelul cu valorile nutriționale.' }] }],
+    generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA_ETICHETA, temperature: 0, maxOutputTokens: 1024, thinkingConfig: { thinkingLevel: 'low' } },
+  };
+}
+// Valorile citite, verificate: numere în intervale rezonabile; kcal din kJ (÷ 4,184) doar dacă lipsesc kcal.
+export function curataRaspunsEticheta(brut) {
+  let o = brut;
+  if (typeof o === 'string') { try { o = JSON.parse(o); } catch (_) { throw new EroareScanare('raspuns_invalid', 'Răspunsul AI nu a avut formatul așteptat.', 502); } }
+  if (!o || typeof o !== 'object') throw new EroareScanare('raspuns_invalid', 'Răspunsul AI nu a avut formatul așteptat.', 502);
+  const valori = (v, maxKcal, maxG) => {
+    if (!v || typeof v !== 'object') return null;
+    const r = {};
+    const nr = (x, max) => (typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= max ? Math.round(x * 10) / 10 : null);
+    r.kcal = nr(v.kcal, maxKcal);
+    if (r.kcal == null) { const kj = nr(v.kj, maxKcal * 4.2); if (kj != null) r.kcal = Math.round(kj / 4.184); }
+    for (const c of ['proteine', 'carbohidrati', 'grasimi', 'fibre', 'zahar', 'saturate', 'sare']) r[c] = nr(v[c], maxG);
+    return Object.values(r).some(x => x != null) ? r : null;
+  };
+  const portie = typeof o.portieGrame === 'number' && o.portieGrame > 0 && o.portieGrame <= 3000 ? Math.round(o.portieGrame) : null;
+  return {
+    lizibil: o.lizibil === true,
+    per100: valori(o.per100, 950, 100),
+    perPortie: valori(o.perPortie, 5000, 1000),
+    portieGrame: portie,
+    unitate: o.unitate === 'ml' ? 'ml' : 'g',
+    nume: text(o.nume, 80), marca: text(o.marca, 60), observatii: text(o.observatii, 200),
+  };
+}
+
+// Limita de cereri pe utilizator (căutări, coduri de bare): cel mult `maxim` într-o fereastră de `fereastraMs`, ținute în
+// memoria funcției (protecție de bază; se resetează când Supabase repornește funcția). Peste limită → 429 `limita_cautari`.
+export function creeazaRitm(maxim, fereastraMs, ceas = () => Date.now()) {
+  const recente = new Map();
+  return (id, numar = 1) => {
+    const acum = ceas();
+    const lista = (recente.get(id) || []).filter(t => acum - t < fereastraMs);
+    if (lista.length + numar > maxim) throw new EroareScanare('limita_cautari', 'Prea multe căutări într-o oră. Încearcă din nou mai târziu.', 429);
+    for (let k = 0; k < numar; k++) lista.push(acum);
+    recente.set(id, lista);
+  };
+}

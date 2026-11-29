@@ -343,6 +343,8 @@ function pasRevizuireScanare() {
   if (scanare.faraPoza) {
     puneInZona(zona,
       blocCautareAlimentScanare(),
+      // Etapa 7, funcția 4: produsul ambalat, după codul de bare (masa și ziua alese rămân).
+      !scanare.articole.length ? buton({ text: 'Cod de bare', icon: 'codbare', tip: 'secundar', lat: true, onclick: () => deschideCodBare(scanare.tinta) }) : null,
       scanare.articole.length ? blocTotalScanare() : el('p', { class: 'nota', text: 'Caută un aliment (ex. „măr”), alege-l, apoi scrie cantitatea. Poți adăuga mai multe în aceeași masă.' }),
       scanare.avertizariCautare.length ? el('div', { class: 'scan-atentie' }, scanare.avertizariCautare.map(t => el('p', { text: t }))) : null,
       el('div', { class: 'scan-lista' }, scanare.articole.map(cardArticolScanare)),

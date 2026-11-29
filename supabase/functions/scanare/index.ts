@@ -11,7 +11,7 @@
 import {
   EroareScanare, valideazaCerere, corpCerereGemini, extrageTextGemini, curataRaspunsAI,
   eroareDinStatusGemini, utilizareTokeni, valideazaCautare, candidatDinFDC, candidatDinOFF, CALE_CAUTARE_FDC, corpCautareFDC, adresaCautareOFF,
-} from './logica.js';
+  valideazaCodBare, adresaProdusOFF, produsOFFCurat, corpCerereEticheta, curataRaspunsEticheta, creeazaRitm } from './logica.js';
 
 const ORIGINI = (Deno.env.get('ORIGINI_PERMISE') || 'https://alexvladx.github.io,http://localhost:8765,http://127.0.0.1:8765')
   .split(',').map(s => s.trim()).filter(Boolean);
@@ -63,7 +63,7 @@ async function numaraScanarea({ auth, cheie, url }: { auth: string; cheie: strin
   return { azi: Number(d.numar) || 0, limita: LIMITA_ZI };
 }
 
-async function intreabaGemini(cerere: { imagine: string; tip: string; nota: string }) {
+async function intreabaGemini(cerere: { imagine: string; tip: string; nota: string }, eticheta = false) {
   const cheie = Deno.env.get('GEMINI_API_KEY');
   if (!cheie) throw new EroareScanare('configurare', 'Cheia Gemini nu e adăugată în Supabase (Edge Functions → Secrets → GEMINI_API_KEY).', 500);
   const ctrl = new AbortController();
@@ -73,7 +73,7 @@ async function intreabaGemini(cerere: { imagine: string; tip: string; nota: stri
     r = await fetch(`${GEMINI_BAZA}/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, {
       method: 'POST', signal: ctrl.signal,
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cheie },
-      body: JSON.stringify(corpCerereGemini(cerere)),
+      body: JSON.stringify(eticheta ? corpCerereEticheta(cerere) : corpCerereGemini(cerere)),
     });
   } catch (err) {
     if ((err as Error).name === 'AbortError') throw new EroareScanare('timeout', 'Analiza a durat prea mult. Încearcă din nou.', 504);
@@ -81,20 +81,14 @@ async function intreabaGemini(cerere: { imagine: string; tip: string; nota: stri
   } finally { clearTimeout(ceas); }
   const corp = await r.json().catch(() => null);
   if (!r.ok) throw eroareDinStatusGemini(r.status, corp);
-  return { rezultat: curataRaspunsAI(extrageTextGemini(corp)), tokeni: utilizareTokeni(corp) };
+  const t = extrageTextGemini(corp);
+  return { rezultat: eticheta ? curataRaspunsEticheta(t) : curataRaspunsAI(t), tokeni: utilizareTokeni(corp) };
 }
 
 // Căutările nu folosesc AI, dar consumă din limita orară a cheii USDA (1000/oră): maximum 200 de căutări pe oră pe cont,
 // ținute în memoria funcției (o protecție de bază; se resetează când Supabase repornește funcția).
-const CAUTARI_PE_ORA = 200;
-const cautariRecente = new Map<string, number[]>();
-function verificaRitmCautari(idUtilizator: string, numar: number) {
-  const acum = Date.now();
-  const lista = (cautariRecente.get(idUtilizator) || []).filter(t => acum - t < 3_600_000);
-  if (lista.length + numar > CAUTARI_PE_ORA) throw new EroareScanare('limita_cautari', 'Prea multe căutări într-o oră. Încearcă din nou mai târziu.', 429);
-  for (let k = 0; k < numar; k++) lista.push(acum);
-  cautariRecente.set(idUtilizator, lista);
-}
+const ritmCautari = creeazaRitm(200, 3_600_000);
+function verificaRitmCautari(idUtilizator: string, numar: number) { ritmCautari(idUtilizator, numar); }
 
 async function cuTimp(url: string, init: RequestInit) {
   const ctrl = new AbortController();
@@ -145,6 +139,24 @@ async function cautaValori(corp: unknown, idUtilizator: string) {
   return { rezultate, avertizari: [...avertizari] };
 }
 
+// Etapa 7, funcția 4: un produs după codul de bare, din Open Food Facts (aceeași limită orară ca la căutări, cont obligatoriu).
+async function cautaCodBare(corp: unknown, idUtilizator: string) {
+  const { cod, format, variante } = valideazaCodBare(corp && (corp as { cod?: string }).cod);
+  verificaRitmCautari(idUtilizator, 1);
+  for (const v of variante) {
+    let r: Response;
+    try {
+      r = await cuTimp(OFF_BAZA + adresaProdusOFF(v), { headers: { 'User-Agent': 'JurnalDeAntrenament/1.0 (https://alexvladx.github.io/Gym-App/)', Accept: 'application/json' } });
+    } catch (_) { throw new EroareScanare('furnizor_indisponibil', 'Open Food Facts nu poate fi contactat acum. Încearcă din nou.', 502); }
+    if (r.status === 404) continue;
+    if (r.status === 429) throw new EroareScanare('limita_cautari', 'Open Food Facts a limitat temporar căutările. Încearcă peste câteva minute.', 429);
+    if (!r.ok) throw new EroareScanare('furnizor_indisponibil', 'Open Food Facts nu a răspuns corect acum.', 502);
+    const d = await r.json().catch(() => null);
+    if (d && d.status === 1 && d.product) return { gasit: true, cod, format, produs: produsOFFCurat({ ...d.product, code: d.product.code || v }), preluat: new Date().toISOString().slice(0, 10) };
+  }
+  return { gasit: false, cod, format };
+}
+
 Deno.serve(async (req: Request) => {
   const origine = req.headers.get('origin');
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: antetCors(origine) });
@@ -156,10 +168,12 @@ Deno.serve(async (req: Request) => {
     if (textCorp.length > MAX_CORP) throw new EroareScanare('imagine_prea_mare', 'Poza e prea mare.', 413);
     let corp: unknown;
     try { corp = JSON.parse(textCorp); } catch (_) { throw new EroareScanare('cerere_invalida', 'Cererea nu are formatul așteptat.', 400); }
-    if (corp && typeof corp === 'object' && (corp as { actiune?: string }).actiune === 'cauta') return raspuns(200, await cautaValori(corp, sesiune.idUtilizator), origine);
+    const actiune = corp && typeof corp === 'object' ? (corp as { actiune?: string }).actiune : undefined;
+    if (actiune === 'cauta') return raspuns(200, await cautaValori(corp, sesiune.idUtilizator), origine);
+    if (actiune === 'cod') return raspuns(200, await cautaCodBare(corp, sesiune.idUtilizator), origine);
     const cerere = valideazaCerere(corp);
-    const utilizare = await numaraScanarea(sesiune);
-    const { rezultat, tokeni } = await intreabaGemini(cerere);
+    const utilizare = await numaraScanarea(sesiune); // și eticheta se numără ca o scanare (folosește AI)
+    const { rezultat, tokeni } = await intreabaGemini(cerere, actiune === 'eticheta');
     return raspuns(200, { ...rezultat, model: MODEL, utilizare, tokeni }, origine);
   } catch (err) {
     if (err instanceof EroareScanare) return raspuns(err.status || 500, { cod: err.cod, mesaj: err.message }, origine);

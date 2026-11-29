@@ -630,3 +630,30 @@ nu doar în CSS, ca să rămână corecte chiar fără foaia de stil.
   (Da → `actualizeazaRutina`, put; Doar azi → nimic). Setări → Antrenament: „Echipamentul din sala mea”.
 - Istoricul rămâne separat pe exercițiu (seriile se salvează sub numele exercițiului din antrenament).
 - Teste: tests/inlocuire.test.js; în browser qa48.py. qa7, qa16, qa34 adaptate (înlocuire permisă cu serii bifate; confirmarea v63).
+
+## Etapa 7, funcția 4: codul de bare (v66)
+
+- **Logica** (`cod-bare.js`, încărcat cu nutriția, fără DOM): `valideazaCod` (EAN-13, EAN-8, UPC-A, UPC-E cu cifra de control;
+  UPC-E se extinde în UPC-A; `variante` = formele sub care poate fi salvat codul), `gasesteAlimentDupaCod` (compară fără
+  zerourile din față: UPC-A salvat se găsește și ca EAN-13), `produsDinOFF` (nume `product_name_ro` întâi, kcal din kJ ÷ 4,184
+  când lipsesc, avertizări pentru valori lipsă sau care nu se potrivesc — `plauzibilScanare`), `alimentDinProdus` (aliment
+  propriu `u-…` cu `cod`, `marca`, `ambalajGrame`, porția ca `buc`, `provenienta`), `produsDinAliment`, `cantitatiRapide`
+  (porție, tot ambalajul, 100 g, ultima cantitate), `articolDinProdus`, `valideazaValoriManuale`. Teste: `tests/cod-bare.test.js`.
+- **Alimente** (`validare.js` → `curataAliment`): câmpuri opționale noi `cod` (8–14 cifre), `marca`, `ambalajGrame`,
+  `ultimaCantitate`; se păstrează în backup și în sincronizare ca restul alimentului (fără schimbare de schemă IndexedDB).
+- **Serverul** (`supabase/functions/scanare`): acțiunea `cod` — `valideazaCodBare` (cod invalid → 400 `cod_invalid`), aceeași
+  limită orară ca la căutări (`verificaRitmCautari`), Open Food Facts `/api/v2/product/{cod}.json` doar cu câmpurile necesare
+  (`produsOFFCurat`), încearcă și forma cu 0 în față. Acțiunea `eticheta` — poza tabelului nutrițional către Gemini, cu
+  instrucțiune și schemă separate (valori la 100 g, `curataRaspunsEticheta` cu intervale); se numără ca o scanare.
+- **Interfața** (`cod-bare-ui.js`): intrări din „+” (Ziua mea) și din foaia „Adaugă alimente”. Scanner: camera din spate
+  (`getUserMedia`), cadru, lanternă dacă pista o suportă, „Introdu codul manual”, „Închide”; camera se oprește la citire,
+  la închidere și când aplicația trece în fundal. Cititor: `BarcodeDetector` dacă există, altfel zxing-wasm. Căutare: întâi
+  alimentele tale (pe loc, fără internet), apoi serverul (cont + internet; altfel mesaj clar). Confirmare: nume, marcă, cod
+  (editabile), valori la 100 g (corectabile), sursa cu link, grame cu butoane rapide, masa (preselectată după oră sau din
+  „+”) → alimentul se salvează/actualizează cu codul și `ultimaCantitate`, apoi masa în zi (`intrareDinScanare`, sursa
+  `alimente`). Negăsit: poză cu eticheta / valori de mână / căutare după nume — toate salvează codul.
+- **zxing-wasm 3.1.8** (MIT; motorul zxing-cpp Apache-2.0) în `vendor/zxing/` (vezi `CITESTE.md`): încărcat doar la prima
+  deschidere a scannerului, `.wasm` de pe același site (`locateFile`), adrese `?zx=3.1.8`; `sw.js` le ține în cache-ul
+  separat `jurnal-zxing`, păstrat la actualizări. CSP: `script-src 'self' 'wasm-unsafe-eval'` (doar compilarea WebAssembly;
+  `tests/etapa6.test.js` verifică să nu apară altceva „unsafe”).
+- Teste în browser: `qa49.py` (cameră falsă cu un EAN-13 real, CSP păstrat), `qa49b.py` (cache-ul zxing, fără internet).

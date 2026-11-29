@@ -131,6 +131,10 @@ function curataAliment(a) {
     aspect: typeof a.aspect === 'string' && a.aspect ? a.aspect : 'bile',
   };
   if (!(Array.isArray(a.buc) && numarInInterval(a.buc[0], 0.1, 5000) && textNevid(a.buc[1]) && textNevid(a.buc[2]))) delete rez.buc;
+  // Etapa 7, funcția 4: codul de bare, marca, cantitatea din ambalaj și ultima cantitate folosită (opționale).
+  if ('cod' in a && !(typeof a.cod === 'string' && /^\d{8,14}$/.test(a.cod))) delete rez.cod;
+  if ('marca' in a) { if (textNevid(a.marca)) rez.marca = a.marca.trim().slice(0, 80); else delete rez.marca; }
+  for (const c of ['ambalajGrame', 'ultimaCantitate']) if (c in a && !numarInInterval(a[c], 0.1, 20000)) delete rez[c];
   return rez;
 }
 

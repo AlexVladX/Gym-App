@@ -5,7 +5,7 @@
 
 :root {
   /* Versiunea foii de stil. main.js o compară cu index.html ca să detecteze fișiere amestecate din cache. */
-  --versiune-css: "65";
+  --versiune-css: "66";
 
   /* Culori */
   --fundal: #0B0D10;
@@ -2128,7 +2128,8 @@ body.cu-timer .fab { bottom: calc(var(--nav-h) + var(--timer-h) + var(--jos) + v
 #ecran-masa, #nutritie-zi { padding-bottom: 72px; }
 
 .adauga-rapid .adauga-mese { margin-bottom: var(--s3); }
-.adauga-actiuni { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); margin-bottom: var(--s4); }
+.adauga-actiuni { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); margin-bottom: var(--s4); }
+@media (min-width: 440px) { .adauga-actiuni { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .adauga-actiune {
   display: grid; justify-items: center; gap: 4px; padding: var(--s3) var(--s2); min-height: 104px;
   border: 1px solid var(--bordura); border-radius: var(--raza); background: var(--suprafata-2, var(--suprafata));
@@ -2290,3 +2291,33 @@ html[data-tema="deschisa"][data-mod="gym"] {
 @media (max-width: 359px) { .exercitiu-cap .btn-schimba span { display: none; } }
 .selector-echipament { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 .selector-explicatie { margin: 0 0 var(--s2); padding: var(--s2) var(--s3); border-radius: var(--raza-mica); background: var(--accent-slab); color: var(--text); }
+
+/* ---------- Etapa 7, funcția 4: codul de bare ---------- */
+.cod-zona { display: grid; gap: var(--s3); }
+.cod-camera { position: relative; overflow: hidden; border-radius: var(--raza); background: #000; aspect-ratio: 4 / 3; }
+.cod-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cod-cadru {
+  position: absolute; left: 7%; right: 7%; top: 30%; bottom: 30%; border-radius: 12px;
+  border: 3px solid rgba(255, 255, 255, 0.92); box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.42);
+}
+.cod-linie { position: absolute; left: 8%; right: 8%; top: 50%; height: 2px; background: var(--accent); opacity: 0.9; animation: cod-linie 1.6s ease-in-out infinite alternate; }
+@keyframes cod-linie { from { transform: translateY(-18px); } to { transform: translateY(18px); } }
+@media (prefers-reduced-motion: reduce) { .cod-linie { animation: none; } }
+.cod-lanterna {
+  position: absolute; right: var(--s2); bottom: var(--s2); min-height: 44px; padding: 0 var(--s3); border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.6); background: rgba(0, 0, 0, 0.5); color: #fff; font: inherit; cursor: pointer;
+}
+.cod-lanterna.activ { background: #fff; color: #000; }
+.cod-lanterna.ascuns, .cod-valori.ascuns, .cod-zona .scan-eroare.ascuns { display: none; }
+.cod-stare { margin: 0; text-align: center; font-weight: 600; }
+.cod-input { font-size: 22px; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
+.cod-variante { display: grid; gap: var(--s2); }
+.cod-varianta[disabled] { opacity: 0.55; cursor: not-allowed; }
+.cod-permisiune ol { margin: var(--s2) 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.cod-per100 { margin: 0; font-weight: 600; }
+.cod-sursa { margin: 0; }
+.cod-sursa a { color: var(--accent); }
+.cod-valori-grila { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+.cod-grame { font-size: 20px; font-variant-numeric: tabular-nums; }
+.cod-rapide { margin-top: calc(-1 * var(--s1)); }
+.cod-total { display: block; }

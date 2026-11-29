@@ -15,7 +15,7 @@
 //
 // La fiecare publicare: mărește VERSIUNE aici, în index.html (?v=… și data-versiune)
 // și în styles.css (--versiune-css). Toate trei trebuie să fie egale.
-const VERSIUNE = '65';
+const VERSIUNE = '66';
 const CACHE = `jurnal-v${VERSIUNE}`;
 const FISIERE_FIXE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png'];
 // Nucleul (încărcat la pornire) și modulele de nutriție + scanare (încărcate la cerere, vezi incarcare.js):
@@ -28,11 +28,14 @@ const FISIERE_VERSIONATE = [
   // la cerere (incarcare.js → SCRIPTURI_NUTRITIE)
   'nutritie-alimente.js', 'nutritie-retete.js', 'nutritie-analiza.js', 'nutritie-imagini.js',
   'nutritie.js', 'nutritie-zi-ui.js', 'necesar-adaptiv-ui.js', 'nutritie-copiere-ui.js', 'cafea-ui.js', 'nutritie-saptamana-ui.js', 'nutritie-analiza-ui.js', 'nutritie-cumparaturi-ui.js',
-  'scanare.js', 'scanare-baze.js', 'scanare-ui.js', 'acasa-mealprep.js',
+  'scanare.js', 'scanare-baze.js', 'scanare-ui.js', 'cod-bare.js', 'cod-bare-ui.js', 'acasa-mealprep.js',
 ].map(f => `./${f}?v=${VERSIUNE}`);
 // Fotografiile rețetelor și ilustrațiile stau în cache-uri separate, care NU se șterg la actualizarea aplicației.
 const CACHE_FOTO = 'jurnal-foto-retete';
 const CACHE_ILUSTRATII = 'jurnal-ilustratii';
+// Cititorul de coduri de bare (zxing-wasm, ~1 MB): se descarcă doar la prima scanare și rămâne și după actualizări
+// (adresele au versiunea bibliotecii, ?zx=…, nu a aplicației). Vezi vendor/zxing/CITESTE.md.
+const CACHE_ZXING = 'jurnal-zxing';
 const LIMITA_RETEA_MS = 3000;
 
 // Miniaturile ilustrațiilor se salvează la instalare (doar cele care lipsesc din cache-ul lor), ca listele de
@@ -73,7 +76,7 @@ self.addEventListener('message', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys().then(chei => Promise.all(
-      chei.filter(c => c !== CACHE && c !== CACHE_FOTO && c !== CACHE_ILUSTRATII).map(c => caches.delete(c))
+      chei.filter(c => c !== CACHE && c !== CACHE_FOTO && c !== CACHE_ILUSTRATII && c !== CACHE_ZXING).map(c => caches.delete(c))
     )).then(() => self.clients.claim())
   );
 });
@@ -118,6 +121,10 @@ self.addEventListener('fetch', e => {
   const versionat = url.searchParams.has('v');
   if (url.pathname.includes('/foto-retete/') && versionat) {
     e.respondWith(intaiCache(e.request, CACHE_FOTO, LIMITA_RETEA_MS * 3).catch(() => Response.error()));
+    return;
+  }
+  if (url.pathname.includes('/vendor/zxing/') && url.searchParams.has('zx')) {
+    e.respondWith(intaiCache(e.request, CACHE_ZXING).catch(() => Response.error()));
     return;
   }
   if (url.pathname.includes('/ilustratii/') && url.pathname.endsWith('.svg') && versionat) {

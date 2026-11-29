@@ -13,12 +13,14 @@ function csp() {
 
 test('CSP: doar fișierele aplicației; datele doar la proiectul Supabase din cloud-config.js', () => {
   const c = csp();
-  assert.deepEqual(c['script-src'], ["'self'"]);
+  // Etapa 7 (codul de bare): doar compilarea WebAssembly (zxing-wasm, de pe același site); fără eval pentru JavaScript.
+  assert.deepEqual(c['script-src'], ["'self'", "'wasm-unsafe-eval'"]);
   assert.deepEqual(c['style-src'], ["'self'"]);
   assert.deepEqual(c['object-src'], ["'none'"]);
   const url = citeste('cloud-config.js').match(/url: '([^']+)'/)[1];
   assert.ok(c['connect-src'].includes(new URL(url).origin), 'connect-src conține adresa proiectului');
-  assert.ok(!Object.values(c).flat().some(v => /unsafe/.test(v)), 'fără unsafe-inline / unsafe-eval');
+  assert.ok(!Object.values(c).flat().some(v => /unsafe/.test(v) && v !== "'wasm-unsafe-eval'"), 'fără unsafe-inline / unsafe-eval');
+  assert.ok(!Object.entries(c).some(([k, v]) => k !== 'script-src' && v.includes("'wasm-unsafe-eval'")));
 });
 
 test('pagina nu are scripturi, stiluri sau handlere scrise direct în HTML (ar fi blocate de CSP)', () => {

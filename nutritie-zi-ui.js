@@ -937,6 +937,7 @@ async function deschideAdaugareRapida({ masa = null, data = null } = {}) {
         actiune('camera', 'Din poză', 'tu verifici', m => deschideScanare({ masa: m, data: ziua })),
         actiune('carte', 'Rețetă', 'o porție', m => alegeRetetaPentruMasa(m, { data: ziua, direct: true })),
         actiune('plus', 'Aliment', 'ex. un măr', m => deschideAdaugareAlimente({ masa: m, data: ziua })),
+        actiune('codbare', 'Cod de bare', 'produs ambalat', m => deschideCodBare({ masa: m, data: ziua })),
       ]),
       recente,
     ]),

@@ -23,6 +23,7 @@ function $(id) { return document.getElementById(id); }
 // Set propriu, desenat pe o grilă de 24 × 24, linie de 2 px. Culoarea vine din `currentColor`.
 const ICONITE = {
   gantera: 'M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11',
+  codbare: 'M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M12.5 8v8M15 8v8M17 8v8',
   carte: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5zM4 19a2 2 0 0 1 2-2h13M9 7h6',
   grafic: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   corp: 'M12 7a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM5 9l7 1.5L19 9M12 10.5V15M9 22l3-7 3 7',
