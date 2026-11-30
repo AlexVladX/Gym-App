@@ -522,6 +522,63 @@ function scrieCacheCautari(stocare, cheie, candidati, acum = Date.now()) {
   } catch (_) { /* fără cache, căutarea merge la fel */ }
 }
 
+// ---------- O masă deja salvată, deschisă în editor (Partea 2) ----------
+// Alimentul salvat (forma din zi: nume, cantitate, unitate, grame, valori, per100 / valoriPortie, sursa) → forma de lucru a
+// editorului. Valorile rămân cele salvate (la 100 g sau pe porție), nu cele de acum din baza de date. `_original` și
+// `_amprenta` păstrează alimentul salvat: dacă nu-l atingi, la salvare rămâne identic (fără rotunjiri noi).
+const r1Lucru = x => Math.round(x * 10) / 10;
+function amprentaArticolLucru(a) {
+  const p = a.potrivire || {};
+  return JSON.stringify([a.nume, a.cantitate, a.unitate, a.grame, p.tip, p.id, p.nume, p.per100 || null, p.valoriPortie || null, (p.portii || []).length]);
+}
+function articolLucruDinSalvat(s, id) {
+  const z = s.sursa || {};
+  const baza = {
+    id, nume: s.nume, numeEn: '', alternative: [], grame: null, grameEstimat: null, grameMin: null, grameMax: null,
+    sursaGramaj: s.estimat ? 'estimat' : 'manual', preparare: 'necunoscut', incredere: 'salvat', vizibile: [], ascunse: [], note: '',
+    ambalat: false, marca: '', bucati: null, candidatiLocali: [], candidatiExterni: [], stareCautare: 'gata',
+  };
+  const comun = { id: z.id || '', nume: z.nume || s.nume, eticheta: z.eticheta || 'Valori salvate', detaliu: 'valorile salvate în masă', url: z.url || '', preluat: z.preluat || '', avertizari: [] };
+  let a;
+  if (s.valoriPortie && s.grame == null) {
+    // Rețetă (pe porții): cantitatea trece în porții (bucățile / gramele gătite ale rețetei nu se mai știu).
+    const portii = r1Lucru((s.cantitate || 1) * (s.portiiPeUnitate || 1) * 100) / 100;
+    a = { ...baza, unitate: 'portie', cantitate: portii, potrivire: { ...comun, tip: 'reteta', valoriPortie: { ...s.valoriPortie } } };
+  } else if (s.grame > 0) {
+    const per100 = s.per100 ? { ...s.per100 } : Object.fromEntries(Object.entries(s.valori).map(([k, v]) => [k, Math.round(v * 100 / s.grame * 100) / 100]));
+    if (per100.zahar === undefined) per100.zahar = null;
+    if (per100.saturate === undefined) per100.saturate = null;
+    const tip = ['usda', 'off', 'local', 'manual'].includes(z.tip) ? z.tip : 'manual';
+    const portii = [];
+    let unitate = 'g';
+    let cantitate = s.grame;
+    const u = String(s.unitate || 'g');
+    if (/^ml\b/.test(u)) { unitate = 'ml'; cantitate = s.cantitate || s.grame; }
+    else if (u !== 'g' && s.cantitate > 0) {
+      // „1 cup (240 g, din sursă)” → porția „1 cup” de 240 g; „bucăți (greutate estimată din poză)” → „bucăți”.
+      portii.push({ nume: u.replace(/\s*\([^()]*\)\s*$/, '').trim() || u, grame: r1Lucru(s.grame / s.cantitate) });
+      unitate = 'p0'; cantitate = s.cantitate;
+    }
+    a = { ...baza, grame: s.grame, grameEstimat: s.estimat ? s.grame : null, unitate, cantitate, potrivire: { ...comun, tip, per100, portii } };
+  } else {
+    // Fără grame și fără valori pe porție: masa întreagă ca o porție (valorile salvate rămân).
+    a = { ...baza, unitate: 'portie', cantitate: 1, potrivire: { ...comun, tip: 'reteta', valoriPortie: { kcal: s.valori.kcal, proteine: s.valori.proteine, carbohidrati: s.valori.carbohidrati, grasimi: s.valori.grasimi, fibre: s.valori.fibre || 0 } } };
+  }
+  return { ...a, _original: s, _amprenta: amprentaArticolLucru(a) };
+}
+// Înapoi: alimentele neatinse rămân exact cum erau salvate; celelalte se recalculează (null = fără valori complete).
+function articoleSalvateDinLucru(lista) {
+  return lista.map(a => (a._original && a._amprenta === amprentaArticolLucru(a) ? a._original : instantaneuArticolScanare(a)));
+}
+// Un produs confirmat la codul de bare (alimentul tău salvat + gramele alese) → aliment în editor.
+function articolLucruDinAliment(al, grame, id) {
+  const p = potrivireDinAliment(al);
+  const a = { id, nume: al.nume, numeEn: '', alternative: [], grame: null, grameEstimat: null, grameMin: null, grameMax: null, sursaGramaj: 'manual',
+    preparare: 'necunoscut', incredere: 'manual', vizibile: [], ascunse: [], note: '', ambalat: true, marca: al.marca || '', bucati: null,
+    candidatiLocali: [], candidatiExterni: [], stareCautare: 'gata', unitate: 'g', cantitate: grame };
+  return { ...aplicaPotrivireScanare({ ...a, grame }, p), unitate: 'g', cantitate: grame, grame, sursaGramaj: 'manual' };
+}
+
 // ---------- Articole noi în editorul de masă (editor-masa.js) ----------
 // Un aliment nou, gol sau doar cu nume: fără sursă de valori încă (potrivirea locală o face editorul).
 function articolGolScanare(baza) {
@@ -550,4 +607,5 @@ if (typeof module !== 'undefined') module.exports = {
   instantaneuArticolScanare, problemeSalvareScanare, masaImplicitaScanare, numeImplicitScanare,
   poateIntraInBibliotecaScanare, duplicatAlimentScanare, alimentDinScanare, partiNumeScanare, imparteArticolScanare, portiiRetetaScanare,
   articolGolScanare, numeDinCautareScanare, articolDinCautareScanare,
+  articolLucruDinSalvat, articoleSalvateDinLucru, amprentaArticolLucru, articolLucruDinAliment,
 };

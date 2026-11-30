@@ -165,7 +165,33 @@ function deseneazaSumarZi() {
 function imagineIntrare(i) {
   const r = retetaDupaId(i.idReteta);
   if (r) return imagineReteta(r, 'zi-imagine');
-  return el('img', { class: 'zi-imagine imagine-rezerva', alt: '', src: urlImagineRezerva(numeMasa(i.masa)) });
+  // Masă din poză: imaginea generică până se încarcă poza ei (incarcaPozeZi), dacă mai e păstrată.
+  return el('img', { class: 'zi-imagine imagine-rezerva', alt: '', src: urlImagineRezerva(numeMasa(i.masa)),
+    'data-poza-intrare': i.scanare && i.sursa !== 'alimente' ? i.id : null });
+}
+
+// Miniaturile meselor din poză din ziua afișată (doar ale ei). Adresele vechi se eliberează la fiecare desenare.
+let urluriPozeZi = [];
+async function incarcaPozeZi() {
+  for (const u of urluriPozeZi) URL.revokeObjectURL(u);
+  urluriPozeZi = [];
+  const imgs = [...document.querySelectorAll('#zi-mese img[data-poza-intrare]')];
+  if (!imgs.length || typeof toateScanarileIstoric !== 'function') return;
+  let scanari;
+  try { scanari = await toateScanarileIstoric(); } catch (err) { console.warn(err); return; }
+  for (const img of imgs) {
+    if (!img.isConnected) continue;
+    const poza = pozaPentruIntrare(scanari, img.dataset.pozaIntrare);
+    if (!poza) continue;
+    const u = URL.createObjectURL(poza);
+    urluriPozeZi.push(u);
+    img.src = u;
+    img.classList.remove('imagine-rezerva');
+    img.classList.add('zi-imagine-poza');
+    img.alt = 'Poza mesei';
+    const eticheta = img.closest('.zi-intrare') && img.closest('.zi-intrare').querySelector('.zi-din-poza .iconita');
+    if (eticheta) eticheta.remove();
+  }
 }
 
 function textStareIntrare(i) {
@@ -254,6 +280,7 @@ function deseneazaMeseZi() {
   });
   if (!ziNutritie.mese.length) carduri.unshift(cardCopiereZiGoala()); // etapa 7
   $('zi-mese').replaceChildren(...carduri);
+  incarcaPozeZi(); // Partea 2: miniaturile meselor din poză
 }
 
 // ---------- Generatorul aleatoriu, planurile salvate (etapa 4) ----------

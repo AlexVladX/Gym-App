@@ -32,6 +32,13 @@ function curataInregistrareScanare(x) {
 }
 
 // Căutare după numele mesei sau al oricărui aliment (fără diacritice).
+// Poza unei mese din zi: cea mai nouă scanare cu poză păstrată, legată de masă prin `idIntrare` (null = nu mai e păstrată).
+function pozaPentruIntrare(scanari, idIntrare) {
+  const l = (scanari || []).filter(x => x && x.idIntrare === idIntrare && x.poza);
+  if (!l.length) return null;
+  return l.reduce((a, b) => (b.creat > a.creat ? b : a)).poza;
+}
+
 function filtreazaScanari(lista, text) {
   const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const cuvinte = norm(text).split(/\s+/).filter(Boolean);
@@ -107,7 +114,7 @@ function planRecuperareScanari(scanari, zile, { idNou, acum = Date.now() } = {})
 }
 
 if (typeof module !== 'undefined') module.exports = {
-  planRecuperareScanari,
+  planRecuperareScanari, pozaPentruIntrare,
   OPTIUNI_POZE_SCANARE, PRET_INTRARE_SCANARE, PRET_IESIRE_SCANARE, curataInregistrareScanare, filtreazaScanari, limitaPozeScanare,
   comparaScanari, actualizeazaContorScanari, costEstimatScanari, verificaLimitaProprie,
 };

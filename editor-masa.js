@@ -19,9 +19,11 @@ const fmtNrScan = x => String(Math.round(x * 10) / 10).replace('.', ',');
 //  dupaTotal       — () => elemente puse între total și listă (ex. atenționările scanării)
 //  laDesenare      — chemată după fiecare desenare completă (ex. butoanele de jos ale dialogului)
 //  derulare        — () => elementul care derulează (ca poziția să rămână la redesenare)
+//  adaugare        — { laCodBare } : blocul „Adaugă un aliment uitat” sub listă (căutare, „Cod de bare”, „Adaugă de mână”);
+//                    folosit la editarea unei mese din „Ziua mea” (oprit la scanare)
 function creeazaEditorMasa(optiuni = {}) {
   const o = { cuPreparare: true, etichetaTotal: 'în total (estimare)', cautareSus: false, indemnGol: '', laCodBare: null, ascunse: true,
-    butonAdauga: 'Adaugă un aliment', dupaTotal: () => [], laDesenare: () => {}, derulare: () => null, ...optiuni };
+    butonAdauga: 'Adaugă un aliment', dupaTotal: () => [], laDesenare: () => {}, derulare: () => null, adaugare: null, ...optiuni };
   const st = { articole: (o.articole || []).slice(), deschise: new Set(), avertizariCautare: [], manualDeschis: null, cautareRapida: '', rezultateExterne: null, probleme: [] };
   const rad = el('div', { class: 'editor-masa' });
   const activ = () => rad.isConnected;
@@ -37,6 +39,8 @@ function creeazaEditorMasa(optiuni = {}) {
     get cautareRapida() { return st.cautareRapida; },
     set cautareRapida(v) { st.cautareRapida = v; },
     deseneaza, redeseneaza, cautaExtern, adaugaArticol, potrivesteLocal, verifica,
+    // Un aliment deja gata (ex. produsul confirmat la codul de bare), la sfârșitul listei.
+    adaugaLucru(a) { st.articole = [...st.articole, a]; st.probleme = []; },
     deschide(id) { st.deschise.add(id); },
   };
 
@@ -82,7 +86,6 @@ function creeazaEditorMasa(optiuni = {}) {
         }
       }
     }
-    if (!activ()) return;
     for (const t of tinte) {
       const lista = rezultate.get(t.id);
       actualizeaza(t.id, a => {
@@ -136,7 +139,8 @@ function creeazaEditorMasa(optiuni = {}) {
           el('p', { class: 'nota', text: 'Poate conține și ingrediente care nu se văd. Adaugă-le dacă știi că sunt:' }),
           el('div', { class: 'scan-chips' }, ascunse.map(x => el('button', { type: 'button', class: 'chip', onclick: () => adaugaArticol(x) }, [iconita('plus', 'iconita mica'), el('span', { text: x })]))),
         ]) : null,
-        o.butonAdauga ? buton({ text: o.butonAdauga, icon: 'plus', tip: 'secundar', lat: true, onclick: () => adaugaArticol('') }) : null,
+        o.butonAdauga && !o.adaugare ? buton({ text: o.butonAdauga, icon: 'plus', tip: 'secundar', lat: true, onclick: () => adaugaArticol('') }) : null,
+        o.adaugare ? blocAdaugare() : null,
         probleme,
       ];
     }
@@ -152,6 +156,18 @@ function creeazaEditorMasa(optiuni = {}) {
     const b = rad.querySelector('.scan-probleme');
     if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' });
     return false;
+  }
+
+  // „Adaugă un aliment uitat”: căutarea (aplicație → USDA, cu „valori scrise de tine”), codul de bare, un rând gol.
+  function blocAdaugare() {
+    return el('div', { class: 'editor-adauga' }, [
+      el('p', { class: 'sectiune-eticheta', text: 'Adaugă un aliment uitat' }),
+      blocCautare(),
+      el('div', { class: 'editor-adauga-butoane' }, [
+        o.adaugare.laCodBare ? buton({ text: 'Cod de bare', icon: 'codbare', tip: 'secundar', mic: true, onclick: o.adaugare.laCodBare }) : null,
+        buton({ text: 'Adaugă de mână', icon: 'plus', tip: 'fantoma', mic: true, onclick: () => adaugaArticol('') }),
+      ].filter(Boolean)),
+    ]);
   }
 
   // ---------- Căutarea unui aliment: întâi în aplicație (pe loc), apoi, la cerere, în USDA / Open Food Facts ----------
@@ -201,7 +217,6 @@ function creeazaEditorMasa(optiuni = {}) {
         if (r && r.avertizari && r.avertizari.length) eroare = r.avertizari[0]; else scrieCacheCautari(localStorage, cheieCautareScanare(cerere), lista);
       } catch (err) { lista = []; eroare = mesajEroareScanare(err).text || 'Căutarea nu a reușit.'; }
     }
-    if (!activ()) return;
     const { candidati } = ordoneazaExterneScanare({ nume: text, numeEn: text, preparare: 'necunoscut' }, lista);
     st.rezultateExterne = { text, candidati, eroare };
     redeseneaza();

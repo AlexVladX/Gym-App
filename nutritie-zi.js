@@ -371,14 +371,24 @@ function scaleazaArticolScanat(a, cantitate) {
 function articolScanatEditabil(a) { return Boolean((a.valoriPortie && a.grame == null) || (a.per100 && a.grame > 0 && a.cantitate > 0)); }
 
 // Editarea unei mese din poză salvate: nume, masă, cantități, alimente scoase. Totalul se recalculează din copii.
-function modificaIntrareScanata(i, { nume, masa, articole, acum = Date.now() }) {
+function modificaIntrareScanata(i, { nume, masa, ora, articole, acum = Date.now() }) {
   if (!i || !i.scanare) throw new Error('Nu e o masă din poză.');
   if (!articole || !articole.length) throw new Error('Masa trebuie să aibă cel puțin un aliment. Ca s-o ștergi, folosește „Scoate din zi”.');
   const sc = curataSnapshotScanare({ articole, portieIndividuala: i.scanare.portieIndividuala });
   if (!sc || sc.articole.length !== articole.length) throw new Error('Unele alimente nu au valori complete.');
   const valoriPortie = sumaArticoleScanate(sc.articole);
   for (const c of CAMPURI_VALORI) if (valoriPortie[c] > LIMITA_INTRARE[c]) throw new Error('Valorile depășesc limita unei mese (10 000 kcal). Verifică cantitățile.');
-  return { ...i, nume: String(nume || i.nume).trim().slice(0, 80) || i.nume, masa: masa || i.masa, valoriPortie, scanare: sc, modificat: acum };
+  const noua = { ...i, nume: String(nume || i.nume).trim().slice(0, 80) || i.nume, masa: masa || i.masa, valoriPortie, scanare: sc, modificat: acum };
+  // Ora: păstrată dacă nu e dată; „” o scoate; altfel trebuie să fie HH:MM. Starea (Mâncată / Parțial) rămâne aceeași.
+  if (ora === '') delete noua.ora;
+  else if (typeof ora === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(ora)) noua.ora = ora;
+  return noua;
+}
+
+// Înlocuiește o masă din zi (după id), pe locul ei — și pentru „Anulează” (cu masa de dinainte).
+function inlocuiesteIntrareInZi(zi, noua) {
+  if (!zi.mese.some(x => x.id === noua.id)) throw new Error('Masa nu mai e în ziua aceasta.');
+  return { ...zi, mese: zi.mese.map(x => (x.id === noua.id ? noua : x)) };
 }
 
 function ordoneazaDupaMasa(mese) {
@@ -666,7 +676,7 @@ if (typeof module !== 'undefined') {
   module.exports = { copieIntrariCa, copieZi, copieMasa, rezumatMeseZi, sugestieCaIeri, recentePeMasa, frecventePeMasa,
     masaDupaOra, recenteNutritie, copieIntrareRecenta, cheieRecent,
     STARI_MASA, NIVELURI_ACTIVITATE, SCOPURI_NUTRITIE, LIMITE_TINTE, FIBRE_PE_1000_KCAL,
-    curataSnapshotScanare, intrareDinScanare, scaleazaArticolScanat, articolScanatEditabil, modificaIntrareScanata, sumaArticoleScanate,
+    curataSnapshotScanare, intrareDinScanare, scaleazaArticolScanat, articolScanatEditabil, modificaIntrareScanata, inlocuiesteIntrareInZi, sumaArticoleScanate,
     estimeazaTinte, impartireMacronutrienti, KCAL_MINIM, CARBO_MAX_PE_KG, GRASIMI_MAX_PROCENT, curataTinte, valoriZero, intrareMasa, valoriPlanificateIntrare, portiiMancateIntrare,
     valoriMancateIntrare, totaluriZi, totaluriPeMasa, ramasDinTinte, progresTinta, schimbaStareIntrare,
     curataIntrareMasa, curataZiNutritie, varstaDinAn,

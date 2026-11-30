@@ -676,3 +676,22 @@ nu doar în CSS, ca să rămână corecte chiar fără foaia de stil.
   (numărul de alimente din antet și butoanele), `scanare.articole` citește lista din editor.
 - Logică nouă în `scanare-baze.js` (cu teste): `articolGolScanare`, `numeDinCautareScanare`, `articolDinCautareScanare`.
 - Test în browser: `qa50.py` compară HTML-ul ecranului de verificare (25 de pași, plus masa salvată) cu versiunea dinainte.
+
+## Poza și editarea completă în „Ziua mea” (v70, Partea 2)
+
+- **Miniatura**: `imagineIntrare` pune pe imaginea mesei din poză `data-poza-intrare`; `incarcaPozeZi()` (după fiecare
+  `deseneazaMeseZi`) caută poza în istoricul scanărilor (`pozaPentruIntrare(scanari, idIntrare)` din scanare-istoric.js: cea
+  mai nouă scanare cu poză păstrată) doar pentru ziua afișată și eliberează adresele `blob:` vechi la fiecare desenare.
+- **Detaliul** (`deschideIntrareScanata(i, stare)` din scanare-ui.js): poza sus (atingere → `arataPozaPeEcran`), sau nota
+  „Poza nu mai e păstrată; valorile au rămas.” (doar la mesele din poză); numele, masa, ora și editorul comun cu blocul
+  „Adaugă un aliment uitat” (opțiunea `adaugare` din editor-masa.js: căutare, „Cod de bare”, „Adaugă de mână”). Nimic nu
+  merge la AI. Starea (Mâncată / Parțial) rămâne; `modificaIntrareScanata(i, { nume, masa, ora, articole })`.
+- **Forma de lucru ↔ forma salvată** (scanare-baze.js): `articolLucruDinSalvat(s, id)` păstrează valorile salvate (la 100 g,
+  pe porție sau, fără grame, masa ca o porție), unitatea (porția din sursă / ml / porții) și sursa; `articoleSalvateDinLucru`
+  întoarce alimentele neatinse **identice** (`_original` + `_amprenta`). Eticheta de încredere: „Salvat”.
+- **Salvarea**: `scrieIntrareInZi(data, intrare)` citește ziua din nou și înlocuiește masa (`inlocuiesteIntrareInZi` din
+  nutritie-zi.js); notificarea are „Anulează”, care scrie înapoi masa de dinainte.
+- **Codul de bare din editare**: `deschideCodBare({ laProdus(aliment, grame), laRenuntare() })` — fără alegerea mesei,
+  „Adaugă în listă”; alimentul se salvează în Alimente cu codul; `articolLucruDinAliment` îl pune în editor, iar dialogul
+  mesei se redeschide cu aceeași stare (`stare.editor`, nume, masă, oră).
+- Teste: `tests/editare-masa-zi.test.js`; în browser `qa51.py` (flux complet) și `qa50.py` (scanarea rămâne identică).

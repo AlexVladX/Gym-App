@@ -426,67 +426,126 @@ async function salveazaScanareInZi() {
   if (typeof ziNutritie !== 'undefined' && ziNutritie.data === data && typeof ecranCurent !== 'undefined' && ecranCurent === 'ecran-nutritie') randeazaZiNutritie({ reincarca: true });
 }
 
-// ---------- O masă din poză deja salvată în zi ----------
-function deschideIntrareScanata(i) {
-  let articole = i.scanare.articole.map(a => ({ ...a }));
-  let masa = i.masa;
-  const fmt = x => String(Math.round(x * 10) / 10).replace('.', ',');
-  const lista = el('ul', { class: 'scan-salvate' });
-  const total = el('div', { class: 'scan-total' });
-  const nume = el('input', { type: 'text', maxlength: '80', value: i.nume, 'aria-label': 'Numele mesei' });
+// ---------- O masă din poză (sau „Alimente adăugate”) deja salvată în zi: editorul comun, cu poza sus ----------
+// Fără o scanare nouă: nimic nu merge la AI; se folosesc valorile salvate și căutarea. Starea mesei (Mâncată / Parțial)
+// rămâne. `stare` = ce aveai deschis când te întorci de la codul de bare (editorul cu lista, numele, masa, ora).
+function deschideIntrareScanata(i, stare = null) {
+  const data = typeof ziNutritie !== 'undefined' ? ziNutritie.data : dataLocala();
+  const st = stare || { nume: i.nume, masa: i.masa, ora: i.ora || '', editor: null, data };
+  let d = null;
+  let urlPoza = null;
+  const elibereaza = () => { if (urlPoza) URL.revokeObjectURL(urlPoza); urlPoza = null; };
+  if (!st.editor) {
+    st.editor = creeazaEditorMasa({
+      articole: i.scanare.articole.map(a => articolLucruDinSalvat(a, idArticolScanare())),
+      cuPreparare: i.sursa !== 'alimente', etichetaTotal: 'în total', ascunse: false, butonAdauga: null,
+      adaugare: { laCodBare: () => codBareInEditare(i, st) },
+      derulare: () => d && d.caseta,
+    });
+  }
+  const ed = st.editor;
+  // Poza: din istoricul scanărilor (legătura `idIntrare`); se încarcă după ce dialogul e deschis.
+  const loculPozei = el('div', { class: 'intrare-poza-loc' });
+  if (i.sursa !== 'alimente') {
+    (async () => {
+      let poza = null;
+      try { poza = pozaPentruIntrare(await toateScanarileIstoric(), i.id); } catch (err) { console.warn(err); }
+      if (!loculPozei.isConnected) return;
+      if (!poza) { loculPozei.replaceChildren(el('p', { class: 'nota nota-mica intrare-fara-poza', text: 'Poza nu mai e păstrată; valorile au rămas.' })); return; }
+      urlPoza = URL.createObjectURL(poza);
+      loculPozei.replaceChildren(el('button', { type: 'button', class: 'intrare-poza-btn', 'aria-label': 'Arată poza pe tot ecranul', onclick: () => arataPozaPeEcran(urlPoza, i.nume) }, [
+        el('img', { class: 'intrare-poza', src: urlPoza, alt: `Poza mesei ${i.nume}` }),
+      ]));
+    })();
+  }
+  const nume = el('input', { type: 'text', maxlength: '80', value: st.nume, 'aria-label': 'Numele mesei' });
+  nume.addEventListener('input', () => { st.nume = nume.value; });
   const selectMasa = el('select', { 'aria-label': 'Masa' }, MESE_TOATE.map(m => el('option', { value: m.id, text: m.nume })));
-  selectMasa.value = masa;
-  selectMasa.addEventListener('change', () => { masa = selectMasa.value; });
+  selectMasa.value = st.masa;
+  selectMasa.addEventListener('change', () => { st.masa = selectMasa.value; });
+  const ora = el('input', { type: 'time', value: st.ora, 'aria-label': 'Ora' });
+  ora.addEventListener('change', () => { st.ora = ora.value; });
   const eroare = el('p', { class: 'scan-eroare-mica', role: 'alert' });
-  const deseneazaTotal = () => {
-    const v = sumaArticoleScanate(articole);
-    total.replaceChildren(panouNutritional(v, 'în total'));
-  };
-  const deseneazaLista = () => {
-    lista.replaceChildren(...articole.map((a, k) => {
-      const valoriEl = el('span', { class: 'nota nota-mica', text: `${Math.round(a.valori.kcal)} kcal · P ${fmt(a.valori.proteine)} · C ${fmt(a.valori.carbohidrati)} · G ${fmt(a.valori.grasimi)}` });
-      let camp = el('span', { class: 'nota', text: `${fmt(a.cantitate || 0)} ${a.unitate || ''}` });
-      if (articolScanatEditabil(a)) {
-        camp = el('input', { type: 'number', inputmode: 'decimal', min: '0.1', max: '5000', step: 'any', value: String(a.cantitate), 'aria-label': `Cantitate ${a.nume}` });
-        camp.addEventListener('input', () => {
-          try { articole[k] = scaleazaArticolScanat(articole[k], parseFloat(String(camp.value).replace(',', '.'))); eroare.textContent = ''; }
-          catch (err) { eroare.textContent = err.message; return; }
-          const b = articole[k];
-          valoriEl.textContent = `${Math.round(b.valori.kcal)} kcal · P ${fmt(b.valori.proteine)} · C ${fmt(b.valori.carbohidrati)} · G ${fmt(b.valori.grasimi)}`;
-          deseneazaTotal();
-        });
-      }
-      return el('li', { class: 'scan-salvat' }, [
-        el('div', { class: 'scan-salvat-sus' }, [
-          el('strong', { text: a.nume }),
-          buton({ icon: 'cos', tip: 'fantoma', mic: true, eticheta: `Scoate ${a.nume}`, onclick: () => { articole = articole.filter((_, j) => j !== k); deseneazaLista(); deseneazaTotal(); } }),
-        ]),
-        el('div', { class: 'scan-salvat-cant' }, [camp, articolScanatEditabil(a) ? el('span', { class: 'nota', text: a.unitate || '' }) : null, a.estimat ? el('span', { class: 'scan-insigna', text: 'estimat din poză' }) : null]),
-        valoriEl,
-        el('span', { class: 'nota nota-mica', text: [a.sursa.eticheta || a.sursa.tip, a.sursa.nume].filter(Boolean).join(' · ') + (a.sursa.preluat ? ` · preluat ${a.sursa.preluat}` : '') }),
-      ]);
-    }));
-  };
-  deseneazaLista(); deseneazaTotal();
-  const d = deschideDialog({
+  d = deschideDialog({
     titlu: i.sursa === 'alimente' ? 'Alimente adăugate' : 'Masă din poză',
-    continut: el('div', {}, [
+    continut: el('div', { class: 'scan-zona' }, [
+      loculPozei,
       el('p', { class: 'nota', text: `${numeMasa(i.masa)} · ${textStareIntrare(i)}${i.ora ? ` · ${i.ora}` : ''}` }),
       el('label', { class: 'camp' }, [el('span', { class: 'camp-eticheta', text: 'Numele mesei' }), nume]),
-      el('label', { class: 'camp' }, [el('span', { class: 'camp-eticheta', text: 'Masa' }), selectMasa]),
-      total, lista, eroare,
-      el('p', { class: 'nota nota-mica', text: 'Valorile sunt cele salvate când ai adăugat masa; la o cantitate nouă se recalculează din aceleași valori (la 100 g sau pe porție), nu din baza de date de acum.' }),
-      el('div', { class: 'rand-butoane mt' }, [buton({ text: 'Scoate din zi', icon: 'cos', tip: 'fantoma', mic: true, onclick: () => d.inchide(() => scoateIntrarea(i)) })]),
+      el('div', { class: 'scan-data-ora' }, [
+        el('label', { class: 'camp' }, [el('span', { class: 'camp-eticheta', text: 'Masa' }), selectMasa]),
+        el('label', { class: 'camp' }, [el('span', { class: 'camp-eticheta', text: 'Ora' }), ora]),
+      ]),
+      ed.element,
+      eroare,
+      el('p', { class: 'nota nota-mica', text: `Valorile sunt cele salvate când ai adăugat masa; la o cantitate nouă se recalculează din aceleași valori (la 100 g sau pe porție). Alimentele noi le cauți în aplicație sau în USDA.${i.stare !== 'neinceput' ? ` Starea rămâne „${textStareIntrare(i)}”.` : ''}` }),
+      el('div', { class: 'rand-butoane mt' }, [buton({ text: 'Scoate din zi', icon: 'cos', tip: 'fantoma', mic: true, onclick: () => d.inchide(() => { elibereaza(); scoateIntrarea(i); }) })]),
     ]),
     butoane: [
-      buton({ text: 'Închide', tip: 'fantoma', onclick: () => d.inchide() }),
-      buton({ text: 'Salvează', tip: 'principal', onclick: async () => {
-        let noua;
-        try { noua = modificaIntrareScanata(i, { nume: nume.value, masa, articole }); } catch (err) { eroare.textContent = err.message; return; }
-        d.inchide();
-        await inlocuiesteIntrarea(noua);
-      } }),
+      buton({ text: 'Închide', tip: 'fantoma', onclick: () => d.inchide(elibereaza) }),
+      buton({ text: 'Salvează', tip: 'principal', onclick: () => salveazaIntrareEditata(i, st, d, eroare, elibereaza) }),
     ],
+    laAnulare: elibereaza,
+  });
+  d.caseta.classList.add('dialog-scanare', 'dialog-intrare-scanata');
+  ed.deseneaza();
+}
+
+async function salveazaIntrareEditata(i, st, d, eroare, elibereaza) {
+  if (!st.editor.verifica()) return;
+  let noua;
+  try {
+    const articole = articoleSalvateDinLucru(st.editor.articole);
+    if (articole.some(x => !x)) throw new Error('Unele alimente nu au valori complete.');
+    noua = modificaIntrareScanata(i, { nume: st.nume, masa: st.masa, ora: st.ora, articole });
+  } catch (err) { eroare.textContent = err.message; eroare.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+  d.inchide(elibereaza);
+  if (!(await scrieIntrareInZi(st.data, noua))) return;
+  notifica(`„${noua.nume}” actualizată: ${Math.round(noua.valoriPortie.kcal)} kcal.`, 'succes', 7000, {
+    text: 'Anulează', onclick: async () => { if (await scrieIntrareInZi(st.data, i)) notifica('Masa e din nou cum era.', 'info'); },
   });
 }
 
+// Scrie masa în ziua ei (citită din nou, ca să nu se piardă altă schimbare), apoi redesenează ce se vede.
+async function scrieIntrareInZi(data, intrare) {
+  try {
+    const zi = await citesteZiNutritieSalvata(data);
+    if (!zi) throw new Error('Ziua nu mai există.');
+    const noua = inlocuiesteIntrareInZi(zi, intrare);
+    await salveazaZiNutritie(noua);
+    if (typeof ziNutritie !== 'undefined' && ziNutritie.data === data) ziNutritie = noua;
+  } catch (err) {
+    console.error(err);
+    notifica(mesajEroareSalvare(err, 'Masa nu a putut fi salvată. Încearcă din nou.'), 'eroare');
+    return false;
+  }
+  if (typeof ecranCurent !== 'undefined' && ecranCurent === 'ecran-nutritie' && typeof randeazaZiNutritie === 'function') randeazaZiNutritie();
+  if (typeof ecranCurent !== 'undefined' && ecranCurent === 'ecran-masa' && typeof randeazaAcasaMasa === 'function') randeazaAcasaMasa();
+  return true;
+}
+
+// „Cod de bare” din editarea mesei: scannerul se deschide peste; produsul confirmat intră în listă, apoi revii la masă.
+function codBareInEditare(i, st) {
+  deschideCodBare({
+    laProdus: (al, grame) => {
+      st.editor.adaugaLucru(articolLucruDinAliment(al, grame, idArticolScanare()));
+      deschideIntrareScanata(i, st);
+      notifica(`${al.nume}: ${String(grame).replace('.', ',')} g adăugate în listă. Apasă „Salvează” ca să rămână.`, 'info', 4500);
+    },
+    laRenuntare: () => deschideIntrareScanata(i, st),
+  });
+}
+
+// Poza pe tot ecranul; o atingere (sau Escape) o închide.
+function arataPozaPeEcran(url, nume) {
+  const strat = el('div', { class: 'poza-ecran', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Poza mesei ${nume}`, tabindex: '-1' }, [
+    el('img', { src: url, alt: `Poza mesei ${nume}` }),
+    el('span', { class: 'poza-ecran-nota', text: 'Atinge ca să închizi' }),
+  ]);
+  const inchide = () => { strat.remove(); document.removeEventListener('keydown', tasta, true); };
+  const tasta = e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); inchide(); } };
+  strat.addEventListener('click', inchide);
+  document.addEventListener('keydown', tasta, true);
+  document.body.append(strat);
+  strat.focus();
+}

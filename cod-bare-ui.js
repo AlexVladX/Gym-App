@@ -10,9 +10,12 @@ const codBare = { ctrl: null, flux: null, cititor: null, timer: null, activ: fal
 let promisiuneZxing = null;
 
 // tinta (opțional): { masa, data } — din „+” (Ziua mea) sau din foaia „Adaugă alimente”.
+// Sau { laProdus(aliment, grame), laRenuntare() } — din editorul unei mese (Partea 2): produsul confirmat nu se adaugă în zi,
+// ci se dă înapoi editorului (alimentul tot se salvează în Alimente, cu codul); la închidere fără produs → laRenuntare().
 function deschideCodBare(tinta = null) {
   opresteCamera();
   codBare.tinta = tinta && typeof tinta === 'object' && !(tinta instanceof Event) ? tinta : null;
+  codBare.terminat = false;
   codBare.ctrl = deschideDialog({ titlu: 'Cod de bare', continut: el('div', { class: 'cod-zona' }), butoane: [], laAnulare: inchideResurseCod });
   codBare.ctrl.caseta.classList.add('dialog-scanare', 'dialog-cod');
   pasScannerCod();
@@ -27,7 +30,10 @@ function inchideResurseCod() {
   opresteCamera();
   if (codBare.cerere) codBare.cerere.abort();
   codBare.cerere = null;
+  const t = codBare.tinta;
+  if (t && typeof t.laRenuntare === 'function' && !codBare.terminat) { codBare.terminat = true; setTimeout(() => t.laRenuntare(), 0); }
 }
+function pentruEditor() { return Boolean(codBare.tinta && typeof codBare.tinta.laProdus === 'function'); }
 function opresteCamera() {
   codBare.activ = false;
   clearTimeout(codBare.timer);
@@ -418,14 +424,14 @@ function pasConfirmareCod({ produs, cod, sursa, textSursa = '', aliment = null }
     rezumat100, linieSursa, corecteaza, valori,
     el('label', { class: 'camp' }, [el('span', { class: 'camp-eticheta', text: 'Cât ai mâncat (grame)' }), grame]),
     rapide, totalPortie,
-    el('div', { class: 'camp' }, [el('span', { class: 'camp-eticheta', text: 'Masa' }), chipuri]),
+    pentruEditor() ? null : el('div', { class: 'camp' }, [el('span', { class: 'camp-eticheta', text: 'Masa' }), chipuri]),
     eroare,
-    el('p', { class: 'nota nota-mica', text: sursa === 'local' ? 'Se adaugă ca „Mâncată”. Dacă schimbi valorile, se schimbă și alimentul salvat.' : 'Se adaugă ca „Mâncată” și produsul se salvează în Alimente, cu codul de bare: data viitoare îl găsesc pe loc, și fără internet.' }),
+    pentruEditor() ? el('p', { class: 'nota nota-mica', text: 'Se adaugă în masa pe care o editezi. Produsul se salvează și în Alimente, cu codul de bare.' }) : el('p', { class: 'nota nota-mica', text: sursa === 'local' ? 'Se adaugă ca „Mâncată”. Dacă schimbi valorile, se schimbă și alimentul salvat.' : 'Se adaugă ca „Mâncată” și produsul se salvează în Alimente, cu codul de bare: data viitoare îl găsesc pe loc, și fără internet.' }),
   );
   function butoane() {
     const numeMasaAleasa = (MESE_TOATE.find(m => m.id === st.masa) || { nume: 'masă' }).nume.toLowerCase();
     butoaneCod(
-      buton({ text: `Adaugă la ${numeMasaAleasa}${st.data === dataLocala() ? '' : `, ${afiseazaData(st.data)}`}`, icon: 'bifa', tip: 'principal', lat: true, onclick: () => salveazaCod({ produs, sursa, textSursa, aliment, st, eroare }) }),
+      buton({ text: pentruEditor() ? 'Adaugă în listă' : `Adaugă la ${numeMasaAleasa}${st.data === dataLocala() ? '' : `, ${afiseazaData(st.data)}`}`, icon: 'bifa', tip: 'principal', lat: true, onclick: () => salveazaCod({ produs, sursa, textSursa, aliment, st, eroare }) }),
       buton({ text: 'Scanează alt cod', icon: 'codbare', tip: 'fantoma', lat: true, onclick: () => pasScannerCod() }),
     );
   }
@@ -456,6 +462,23 @@ async function salveazaCod({ produs, sursa, textSursa, aliment, st, eroare }) {
       al = { ...alimentDinProdus({ produs: pr, cod: vc.cod, id: idNutritieNou(), sursa: sursa === 'cautare' ? 'manual' : sursa, textSursa: sursa === 'cautare' ? `${textSursa} (ales pentru acest cod)` : '', acum }), ultimaCantitate: grame };
     }
   } catch (err) { return arata(err.message); }
+  if (pentruEditor()) {
+    codBare.salvareInCurs = true;
+    try {
+      await salveazaAlimentMeu(al);
+      await reincarcaNutritie();
+    } catch (err) {
+      console.error(err);
+      codBare.salvareInCurs = false;
+      return arata(mesajEroareSalvare(err, 'Produsul nu a putut fi salvat. Încearcă din nou.'));
+    }
+    codBare.salvareInCurs = false;
+    const t = codBare.tinta;
+    codBare.terminat = true;
+    inchideCod();
+    t.laProdus(al, grame);
+    return;
+  }
   const articol = articolDinProdus(pr, grame, { sursaTip: 'local', idSursa: al.id, preluat: pr.preluat || '' });
   articol.sursa.eticheta = 'Alimentele tale';
   const intrare = intrareDinScanare({ id: idNutritieNou(), masa: st.masa, nume: pr.nume, articole: [articol], ora: oraAcumCod(), sursa: 'alimente' });

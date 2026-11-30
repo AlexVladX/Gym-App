@@ -26,6 +26,7 @@ const INCREDERI_SCANARE = {
   medie: { text: 'De verificat', clasa: 'verifica', detaliu: 'Verifică dacă e corect.' },
   scazuta: { text: 'Nesigur', clasa: 'nesigur', detaliu: 'Nu sunt sigur ce e. Alege o variantă sau scrie numele corect.' },
   manual: { text: 'Adăugat de tine', clasa: 'manual', detaliu: '' },
+  salvat: { text: 'Salvat', clasa: 'manual', detaliu: '' }, // un aliment dintr-o masă deja salvată, deschisă în editor
 };
 
 function dimensiuniMicsorare(latime, inaltime, max = DIMENSIUNE_MAX_SCANARE) {
@@ -70,7 +71,7 @@ function curataRezultatScanare(r) {
       grameMax: max != null && max >= grame ? max : grame,
       sursaGramaj: 'estimat',
       preparare: PREPARARI_SCANARE.some(p => p.id === a.preparare) ? a.preparare : 'necunoscut',
-      incredere: INCREDERI_SCANARE[a.incredere] && a.incredere !== 'manual' ? a.incredere : 'scazuta',
+      incredere: INCREDERI_SCANARE[a.incredere] && a.incredere !== 'manual' && a.incredere !== 'salvat' ? a.incredere : 'scazuta',
       vizibile: listaScurta(a.vizibile, 10, 60),
       ascunse: listaScurta(a.ascunse, 10, 60),
       note: textScurt(a.note, 200),
