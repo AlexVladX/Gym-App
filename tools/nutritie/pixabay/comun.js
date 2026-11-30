@@ -19,13 +19,26 @@ function idPixabayFolosite() {
 }
 
 // params: obiect cu parametri de căutare (q, id, per_page …). Întoarce lista „hits”.
+// Pixabay permite cel mult 100 de cereri pe minut: între cereri se așteaptă 0,8 s, iar la „prea multe cereri” (429)
+// se așteaptă până se eliberează limita (antetul X-RateLimit-Reset), de până la 6 ori.
+let ultimaCerere = 0;
+const asteapta = ms => new Promise(s => setTimeout(s, ms));
 async function apiPixabay(params) {
   if (!CHEIE) throw new Error('Lipsește cheia: secretul PIXABAY_API_KEY nu e setat în GitHub.');
   const qs = new URLSearchParams({ key: CHEIE, image_type: 'photo', safesearch: 'true', ...params });
-  for (let incercare = 1; incercare <= 3; incercare++) {
+  for (let incercare = 1; incercare <= 6; incercare++) {
+    const pauza = ultimaCerere + 800 - Date.now();
+    if (pauza > 0) await asteapta(pauza);
+    ultimaCerere = Date.now();
     const r = await fetch('https://pixabay.com/api/?' + qs);
     if (r.ok) return (await r.json()).hits || [];
-    if (r.status === 429 || r.status >= 500) { await new Promise(s => setTimeout(s, 10000 * incercare)); continue; }
+    if (r.status === 429 || r.status >= 500) {
+      const reset = Number(r.headers.get('x-ratelimit-reset'));
+      const ms = (reset > 0 ? reset + 2 : 20 * incercare) * 1000;
+      console.log(`  Pixabay: ${r.status}, aștept ${Math.round(ms / 1000)} s`);
+      await asteapta(ms);
+      continue;
+    }
     throw new Error(`Pixabay a răspuns ${r.status}: ${await r.text()}`);
   }
   throw new Error('Pixabay nu răspunde.');
