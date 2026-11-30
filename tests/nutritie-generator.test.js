@@ -268,7 +268,7 @@ test('săptămâna: zilele existente cu mese blocate/începute rămân; alergiil
 test('copierea unei mese și planurile de săptămână', () => {
   const { date, zile } = saptamana(7);
   const i = { ...zile[date[0]].mese[1], blocat: true };
-  const mancata = z.schimbaStareIntrare(i, 'partial', 0.5);
+  const mancata = z.schimbaStareIntrare(i, 'partial', i.portii / 2);
   const copie = z.copiazaIntrarea(mancata, { id: 'nou', acum: 1 });
   assert.equal(copie.id, 'nou');
   assert.equal(copie.stare, 'neinceput');

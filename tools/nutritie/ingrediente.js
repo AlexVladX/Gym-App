@@ -110,6 +110,8 @@ module.exports = [
   ['foi-placinta', 'Foi de plăcintă (phyllo)', '18338', 'cereale', 'invizibil', '#F1E6CF', ['gluten'], null],
   ['pesmet', 'Pesmet', '18079', 'cereale', 'pudra', '#D9B47A', ['gluten'], null],
   ['gris', 'Griș', '20066', 'cereale', 'pudra', '#EFE0B0', ['gluten'], null],
+  ['fulgi-porumb', 'Fulgi de porumb (cereale)', '08020', 'cereale', 'fulgi', '#E8B84A', [], null,
+    { nota: 'Valori pentru fulgi de porumb clasici; verifică eticheta (unele mărci conțin gluten din malț de orz).', urme: ['gluten'] }],
 
   // ---------- Legume ----------
   ['broccoli', 'Broccoli', '11090', 'legume', 'buchete', '#4C9A3A', [], null],
@@ -224,6 +226,7 @@ module.exports = [
   ['sos-soia', 'Sos de soia', '16123', 'altele', 'invizibil', '#3A2414', ['soia', 'gluten'], null],
   ['otet', 'Oțet de mere', '02048', 'altele', 'invizibil', '#E0C27A', [], null],
   ['mustar', 'Muștar', '02046', 'altele', 'invizibil', '#E3B505', ['mustar'], null],
+  ['maioneza', 'Maioneză', '04025', 'altele', 'crema', '#F6EBC4', ['oua'], 'oua'],
   ['pesto', 'Pesto (gata preparat)', '06626', 'altele', 'sos', '#5E8F2E', ['lapte', 'nuci'], 'lactate',
     { nota: 'Pesto clasic conține parmezan și nuci; verifică eticheta.' }],
   ['gem', 'Gem', '19297', 'altele', 'stropi', '#B32D4A', [], null],

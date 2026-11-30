@@ -1,7 +1,7 @@
 // Rețete românești tradiționale (Gym App 3.0, Faza 3). Același format ca celelalte fișiere, plus câmpuri opționale:
 //   masa         — masa din plan (aici fiecare rețetă o are pe a ei: prânz, cină, gustări)
 //   numeEn       — numele în engleză
-//   fel          — 'fel-principal' | 'ciorba' | 'patiserie' | 'desert'
+//   fel          — 'fel-principal' | 'ciorba' | 'salata' | 'patiserie' | 'desert'
 //   bucatarie    — 'romaneasca' (pentru filtrul „Românești”)
 //   timpPregatire, timpGatire (minute); timp = totalul
 //   gatit        — { greutateGatita: grame pentru TOATĂ rețeta gătită, nota: cum s-a estimat } → porția în grame
@@ -957,5 +957,97 @@ module.exports = [
       'Toarnă 1,7 L apă, pune cartofii cuburi și fierbe 20 de minute.',
       'Acrește cu lămâie, adaugă usturoiul și mărarul și servește cu smântână.',
     ],
+  },
+  // ---------- Tranșa 3 (decembrie 2026): salate ----------
+  {
+    id: 'ro-salata-boeuf', nume: 'Salată de boeuf', numeEn: 'Romanian beef salad', masa: 'cina',
+    fel: 'salata', bucatarie: 'romaneasca',
+    descriere: 'Salata de sărbători: carne de vită fiartă, cartofi, morcov, mazăre și castraveți murați, cu maioneză și muștar.',
+    timpPregatire: 40, timpGatire: 60, timp: 100, portii: 8, dificultate: 'mediu', vas: 'farfurie', etichete: ['meal-prep'],
+    ingrediente: [['vita-pulpa', 500], ['cartofi', 600], ['morcovi', 300], ['telina-radacina', 150], ['mazare', 200], ['castraveti-murati', 250],
+      ['ardei-rosu', 100], ['maioneza', 250], ['mustar', 20], ['sare', 8], ['piper', 1]],
+    gatit: { greutateGatita: 2200, nota: 'Estimare: carnea pierde ≈35% la fiert, legumele fierte își păstrează greutatea.' },
+    pasi: [
+      'Fierbe carnea în apă cu sare 50–60 de minute; adaugă morcovii și țelina în ultimele 20 de minute.',
+      'Fierbe separat cartofii în coajă 20 de minute și mazărea 5 minute.',
+      'Taie totul cubulețe mici, la fel și castraveții și ardeiul.',
+      'Amestecă maioneza cu muștarul, leagă salata, potrivește de sare și ține la rece cel puțin o oră.',
+    ],
+  },
+  {
+    id: 'ro-salata-vinete', nume: 'Salată de vinete pe pâine', numeEn: 'Eggplant spread on bread', masa: 'gustare-2',
+    fel: 'salata', bucatarie: 'romaneasca',
+    descriere: 'Vinete coapte, tocate cu ulei și ceapă, pe pâine, cu roșii. Fel de post.',
+    timpPregatire: 15, timpGatire: 30, timp: 45, portii: 4, dificultate: 'usor', vas: 'tocator', etichete: ['meal-prep', 'buget'],
+    ingrediente: [['vinete', 800], ['ulei', 40], ['ceapa', 60], ['lamaie', 10], ['sare', 4], ['paine-integrala', 256], ['rosii', 300]],
+    gatit: { greutateGatita: 1050, nota: 'Estimare: vinetele pierd ≈45% din greutate la copt și curățat.' },
+    pasi: [
+      'Coace vinetele pe flacără sau sub grill, 25–30 de minute, întorcându-le; curăță-le și lasă-le să se scurgă.',
+      'Toacă-le cu un cuțit de lemn, freacă-le cu uleiul adăugat treptat, sare și lămâie.',
+      'Adaugă ceapa tocată mărunt. Servește pe pâine, cu roșii.',
+    ],
+  },
+  {
+    id: 'ro-salata-ardei-copti', nume: 'Salată de ardei copți cu telemea', numeEn: 'Roasted pepper salad with feta', masa: 'gustare-1',
+    fel: 'salata', bucatarie: 'romaneasca',
+    descriere: 'Ardei copți și curățați, cu usturoi, oțet și ulei, cu telemea și o felie de pâine.',
+    timpPregatire: 15, timpGatire: 25, timp: 40, portii: 3, dificultate: 'usor', vas: 'farfurie', etichete: ['meal-prep'],
+    ingrediente: [['ardei-rosu', 800], ['usturoi', 10], ['otet', 20], ['ulei', 25], ['patrunjel', 5], ['sare', 3], ['telemea', 150], ['paine-integrala', 96]],
+    gatit: { greutateGatita: 800, nota: 'Estimare: ardeii pierd ≈40% la copt și curățat.' },
+    pasi: [
+      'Coace ardeii la 220 °C sau pe plită, 20–25 de minute; pune-i într-un vas acoperit 10 minute și curăță-i.',
+      'Amestecă oțetul, uleiul, usturoiul pisat și sarea și toarnă peste ardei.',
+      'Servește cu telemea, pătrunjel și pâine.',
+    ],
+  },
+  {
+    id: 'ro-salata-rosii-telemea', nume: 'Salată de roșii cu castraveți și telemea', numeEn: 'Tomato, cucumber and feta salad', masa: 'gustare-2',
+    fel: 'salata', bucatarie: 'romaneasca',
+    descriere: 'Roșii, castraveți, ardei și ceapă, cu telemea, ulei și oțet. Salata de vară de pe orice masă.',
+    timpPregatire: 10, timpGatire: 0, timp: 10, portii: 2, dificultate: 'usor', vas: 'bol', etichete: ['buget'],
+    ingrediente: [['rosii', 400], ['castravete', 250], ['ardei-verde', 100], ['ceapa', 50], ['telemea', 100], ['ulei', 15], ['otet', 10], ['patrunjel', 5], ['sare', 2]],
+    gatit: { greutateGatita: 900, nota: 'Salată crudă: greutatea ingredientelor, fără pierderi.' },
+    pasi: ['Taie legumele bucăți.', 'Adaugă uleiul, oțetul și sarea și amestecă.', 'Sfărâmă telemeaua deasupra și presară pătrunjel.'],
+  },
+  {
+    id: 'ro-salata-cartofi-ou', nume: 'Salată de cartofi cu ou', numeEn: 'Potato salad with egg', masa: 'cina',
+    fel: 'salata', bucatarie: 'romaneasca',
+    descriere: 'Cartofi fierți cu ouă, ceapă roșie, castraveți murați și ulei, cu oțet și pătrunjel. Fără maioneză.',
+    timpPregatire: 15, timpGatire: 25, timp: 40, portii: 3, dificultate: 'usor', vas: 'bol', etichete: ['buget', 'meal-prep'],
+    ingrediente: [['cartofi', 900], ['ou', 200], ['ceapa', 80], ['castraveti-murati', 150], ['ulei', 30], ['otet', 20], ['patrunjel', 10], ['sare', 5], ['piper', 1]],
+    gatit: { greutateGatita: 1380, nota: 'Estimare: cartofii fierți în coajă și curățați își păstrează greutatea.' },
+    pasi: [
+      'Fierbe cartofii în coajă 20–25 de minute și ouăle 9 minute; curăță-le.',
+      'Taie cartofii și ouăle felii, ceapa julienne și castraveții rondele.',
+      'Amestecă uleiul, oțetul, sarea și piperul și leagă salata. Presară pătrunjel.',
+    ],
+  },
+  {
+    id: 'ro-salata-varza-morcov', nume: 'Salată de varză cu morcov', numeEn: 'Cabbage and carrot slaw', masa: 'gustare-1',
+    fel: 'salata', bucatarie: 'romaneasca',
+    descriere: 'Varză albă tăiată fin și morcov ras, frecate cu sare, oțet și ulei, cu mărar și o felie de pâine.',
+    timpPregatire: 10, timpGatire: 0, timp: 10, portii: 2, dificultate: 'usor', vas: 'bol', etichete: ['buget'],
+    ingrediente: [['varza', 400], ['morcovi', 100], ['ulei', 15], ['otet', 15], ['marar', 5], ['sare', 3], ['paine-integrala', 64]],
+    gatit: { greutateGatita: 590, nota: 'Salată crudă: greutatea ingredientelor; varza frecată cu sare lasă puțină zeamă.' },
+    pasi: ['Taie varza fideluță și freac-o cu sarea până lasă zeamă.', 'Adaugă morcovul ras, oțetul, uleiul și mărarul.', 'Servește cu pâinea.'],
+  },
+  {
+    id: 'ro-salata-fasole-rosie', nume: 'Salată de fasole roșie cu ceapă', numeEn: 'Red bean salad with onion', masa: 'cina',
+    fel: 'salata', bucatarie: 'romaneasca',
+    descriere: 'Fasole roșie cu ceapă roșie, ardei, pătrunjel, ulei și oțet. De post, bogată în fibre.',
+    timpPregatire: 10, timpGatire: 0, timp: 10, portii: 2, dificultate: 'usor', vas: 'bol', etichete: ['buget', 'meal-prep'],
+    ingrediente: [['fasole-rosie', 480], ['ceapa', 80], ['ardei-rosu', 100], ['porumb', 100], ['ulei', 20], ['otet', 15], ['patrunjel', 10], ['sare', 3], ['piper', 0.5]],
+    gatit: { greutateGatita: 800, nota: 'Salată crudă din fasole și porumb din conservă (scurse): greutatea ingredientelor.' },
+    pasi: ['Scurge și clătește fasolea și porumbul.', 'Adaugă ceapa tăiată julienne și ardeiul cuburi.', 'Leagă cu ulei, oțet, sare și piper și presară pătrunjel.'],
+  },
+  {
+    id: 'ro-salata-sfecla', nume: 'Salată de sfeclă roșie', numeEn: 'Beetroot salad', masa: 'gustare-2',
+    fel: 'salata', bucatarie: 'romaneasca',
+    descriere: 'Sfeclă roșie coaptă, rasă, cu usturoi, oțet, ulei și nuci. Merge ca gustare cu o felie de pâine.',
+    timpPregatire: 10, timpGatire: 50, timp: 60, portii: 3, dificultate: 'usor', vas: 'bol', etichete: ['meal-prep', 'buget'],
+    ingrediente: [['sfecla', 600], ['usturoi', 10], ['otet', 20], ['ulei', 15], ['nuci', 30], ['sare', 3], ['paine-integrala', 96]],
+    gatit: { greutateGatita: 650, nota: 'Estimare: sfecla pierde ≈20% la copt și curățat.' },
+    pasi: ['Coace sfecla învelită în folie 50 de minute la 200 °C (sau fierbe-o); curăț-o și dă-o pe răzătoare.',
+      'Amestec-o cu usturoiul pisat, oțetul, uleiul și sarea.', 'Presară nucile mărunțite și servește cu pâine.'],
   },
 ];

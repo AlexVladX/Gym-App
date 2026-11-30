@@ -338,7 +338,7 @@ function cipEticheta(id) {
 }
 
 // ---------- Detaliile unei rețete ----------
-const NUME_FEL = { 'fel-principal': 'Fel principal', ciorba: 'Ciorbă', patiserie: 'Patiserie', desert: 'Desert' };
+const NUME_FEL = { 'fel-principal': 'Fel principal', ciorba: 'Ciorbă', salata: 'Salată', patiserie: 'Patiserie', desert: 'Desert' };
 function gramePortie(r) { return r.gatit && r.gatit.greutateGatita > 0 ? Math.round(r.gatit.greutateGatita / r.portii / 5) * 5 : null; }
 // Primele 3 ingrediente după greutate, fără condimente, sare, ulei și altele de același fel (categoria „altele”).
 function ingredientePrincipale(r) {

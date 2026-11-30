@@ -348,4 +348,13 @@ module.exports = [
     pasi: ['Călește usturoiul în ulei 1 minut, adaugă roșiile și zahărul și fierbe 20 de minute.',
       'Fierbe pastele al dente în apă cu sare.', 'Amestecă pastele cu sosul, busuiocul rupt și servește cu parmezan.'],
   },
+  {
+    id: 'ci-salata-pui-porumb', nume: 'Salată de pui cu porumb',
+    descriere: 'Piept de pui la tigaie cu porumb, salată verde, roșii, castraveți și dressing de iaurt.',
+    timp: 25, portii: 2, dificultate: 'usor', vas: 'bol', etichete: [],
+    ingrediente: [['pui-piept', 350], ['porumb', 150], ['salata', 120], ['rosii', 200], ['castravete', 150], ['ulei', 10], ['iaurt-grecesc', 100],
+      ['lamaie', 15], ['usturoi', 5], ['sare', 4], ['piper', 1]],
+    pasi: ['Taie pieptul fâșii, sărează și piperează și rumenește-l în ulei 8 minute.', 'Amestecă iaurtul cu lămâia, usturoiul pisat și un praf de sare.',
+      'Pune salata, legumele și porumbul în castron, adaugă puiul și dressingul.'],
+  },
 ];

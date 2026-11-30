@@ -11,7 +11,7 @@ const c = require('../../nutritie-calcul.js');
 const SURSE = [['mic-dejun', 'mic-dejun.js'], ['gustare-1', 'gustare-1.js'], ['pranz', 'pranz.js'],
   ['gustare-2', 'gustare-2.js'], ['cina', 'cina.js'], [null, 'romanesti.js']]; // romanesti.js: fiecare rețetă își spune masa
 const MESE_ID = ['mic-dejun', 'gustare-1', 'pranz', 'gustare-2', 'cina'];
-const FELURI = ['fel-principal', 'ciorba', 'patiserie', 'desert'];
+const FELURI = ['fel-principal', 'ciorba', 'salata', 'patiserie', 'desert'];
 // Câmpuri opționale (Faza 3), copiate doar dacă există.
 const CAMPURI_OPTIONALE = ['numeEn', 'fel', 'bucatarie', 'timpPregatire', 'timpGatire', 'gatit', 'estimari', 'varianta', 'bucatiPortie'];
 const VASE = ['farfurie', 'bol', 'pahar', 'borcan', 'tocator'];
