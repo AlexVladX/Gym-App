@@ -1,0 +1,103 @@
+# Pozele alese din planșele Pixabay (verificate vizual). Format: idRețetă|idPixabay
+md-tartine-branza-vaci|1489265
+md-hrisca-mere|1822178
+md-sandvis-curcan|2707322
+md-somon-afumat-secara|2802
+md-omleta-albusuri|10478949
+md-terci-malai-afine|531209
+g1-oua-fierte-rosii|5158977
+g1-batoane-ovaz-curmale|3256546
+g1-cottage-rosii-busuioc|447163
+g1-naut-copt|6757545
+g1-shake-proteic-lapte|642121
+g1-struguri-cascaval|3207531
+g1-mar-branza-vaci|10102270
+g1-bilute-cacao-cocos|2900615
+g1-toast-ou|447170
+g1-pepene-telemea|1606061
+g1-caise-caju|8432816
+g1-popcorn-parmezan|731053
+g1-lapte-cacao-banana|1058197
+g2-rondele-somon|2162364
+pr-bol-quinoa-naut|5326165
+pr-pilaf-tofu-ciuperci|529597
+pr-chiftele-vita-piure|4834235
+pr-cod-cuscus|8031138
+pr-iahnie-fasole|2729708
+pr-salata-ton-fasole|5470315
+pr-tofu-hrisca|5921491
+pr-muschi-porc-cartof-dulce|7868231
+pr-orez-pui-legume|3599567
+pr-salata-linte-telemea|2355232
+g2-sandvis-ton|10387224
+g2-budinca-proteica-cacao|5582984
+g2-tortilla-curcan|3048691
+g2-tofu-marinat|1478701
+g2-chefir-banana|5506822
+g2-salata-fructe-iaurt|3214412
+g2-shake-ciocolata|2527036
+g2-oua-crudite|1307604
+g2-mix-seminte-merisoare|57283
+g2-paine-ricotta-gem|7854483
+g2-bilute-proteice|2897663
+ci-pui-tava-legume|2931447
+ci-curcan-wok-orez|2996229
+ci-salata-pui-avocado|6964063
+ci-chiftele-curcan-paste|745468
+ci-tofu-taitei-orez|7209002
+ci-vita-piure-conopida|4530100
+ci-ciorba-perisoare|698639
+ci-cotlet-varza|272041
+ci-paste-spanac-ricotta|9450866
+ci-macrou-salata-varza|3266385
+ci-pizza-lipie|8278168
+ci-poke-somon|4926331
+ci-dovlecei-umpluti|2785617
+ci-tocana-linte|2707817
+ci-tacos-peste|1904921
+g2-cartof-dulce-branza|2006312
+ci-supa-broccoli-pui|7597909
+ci-fajitas-vita|3991301
+ro-musaca-cartofi|719704
+ro-varza-calita-porc|6247850
+ro-turte-nuca|3338311
+ro-placinte-mere|5479993
+ro-placinte-cartofi|8009289
+ro-tarta-visine|7760187
+ro-clatite-branza|4410605
+ro-galuste-prune|4040984
+ro-prajitura-mere|4640917
+ro-negresa|2390151
+# Fără poză potrivită (rămân cu imaginea de rezervă):
+# md-frittata-ciuperci
+# md-ovaz-sarat-ou
+# g1-branza-vaci-ananas
+# g1-rondele-hummus
+# g1-banana-migdale
+# g1-portocala-migdale
+# g1-biscuiti-telemea-ardei
+# g1-para-ricotta
+# g1-rulouri-curcan
+# g1-rondele-avocado-ou
+# pr-paste-ton-rosii
+# pr-somon-cartof-dulce
+# pr-varza-calita-pui
+# pr-pastrav-mamaliga
+# g2-rondele-arahide-banana
+# g2-smoothie-soia-arahide
+# g2-ricotta-piersici
+# g2-curmale-unt-migdale
+# g2-biscuiti-branza-rosii
+# g2-ovaz-copt-mere
+# g2-iaurt-in-prune
+# g2-pere-coapte-nuci
+# ci-omleta-legume-branza
+# ci-quesadilla-pui
+# ci-creveti-dovlecel
+# ci-mancare-mazare-pui
+# ci-salata-orientala
+# ci-cartof-dulce-umplut
+# ro-pomana-porcului
+# ro-poale-in-brau
+# ro-placinte-varza
+# ro-cornulete
