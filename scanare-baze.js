@@ -522,6 +522,25 @@ function scrieCacheCautari(stocare, cheie, candidati, acum = Date.now()) {
   } catch (_) { /* fără cache, căutarea merge la fel */ }
 }
 
+// ---------- Articole noi în editorul de masă (editor-masa.js) ----------
+// Un aliment nou, gol sau doar cu nume: fără sursă de valori încă (potrivirea locală o face editorul).
+function articolGolScanare(baza) {
+  return { ...initializeazaCantitateScanare(baza), candidatiLocali: [], candidatiExterni: [], potrivire: null, stareCautare: 'gol' };
+}
+// Numele alimentului ales din căutare: din aplicație — numele lui; din USDA / Open Food Facts — ce ai căutat tu (cu majusculă).
+function numeDinCautareScanare(p, textCautat) {
+  if (p.tip === 'local' || p.tip === 'reteta') return p.nume;
+  const t = String(textCautat || '').trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+// Alimentul ales din căutare intră cu o cantitate de pornire: 1 bucată/porție dacă are greutatea ei, 1 porție la rețete, altfel 100 g.
+function articolDinCautareScanare(baza, p) {
+  let a = { ...initializeazaCantitateScanare(baza), candidatiLocali: [], candidatiExterni: [], stareCautare: 'gata' };
+  a = aplicaPotrivireScanare({ ...a, unitate: 'g', cantitate: 100, grame: 100 }, p);
+  if (p.tip !== 'reteta' && p.portii && p.portii[0]) a = { ...a, unitate: 'p0', cantitate: 1, grame: Math.round(p.portii[0].grame * 10) / 10 };
+  return { ...a, sursaGramaj: 'manual' };
+}
+
 if (typeof module !== 'undefined') module.exports = {
   PRAG_LOCAL_SCANARE, cuvinteEgaleScanare, PRAG_EXTERN_SCANARE, tokeniScanare, asemanareScanare, stareDinTextScanare, stareArticolScanare, plauzibilScanare,
   potrivireDinAliment, potrivireDinReteta, potrivireDinExtern, potrivireManualaScanare, candidatiLocaliScanare, alegeLocalScanare,
@@ -530,4 +549,5 @@ if (typeof module !== 'undefined') module.exports = {
   cheieCautareScanare, citesteCacheCautari, scrieCacheCautari,
   instantaneuArticolScanare, problemeSalvareScanare, masaImplicitaScanare, numeImplicitScanare,
   poateIntraInBibliotecaScanare, duplicatAlimentScanare, alimentDinScanare, partiNumeScanare, imparteArticolScanare, portiiRetetaScanare,
+  articolGolScanare, numeDinCautareScanare, articolDinCautareScanare,
 };

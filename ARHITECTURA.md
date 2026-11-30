@@ -657,3 +657,22 @@ nu doar în CSS, ca să rămână corecte chiar fără foaia de stil.
   separat `jurnal-zxing`, păstrat la actualizări. CSP: `script-src 'self' 'wasm-unsafe-eval'` (doar compilarea WebAssembly;
   `tests/etapa6.test.js` verifică să nu apară altceva „unsafe”).
 - Teste în browser: `qa49.py` (cameră falsă cu un EAN-13 real, CSP păstrat), `qa49b.py` (cache-ul zxing, fără internet).
+
+## Editorul comun de masă (v69, Partea 1)
+
+- `editor-masa.js` (încărcat cu nutriția, după `scanare.js` și `scanare-baze.js`, înainte de `scanare-ui.js`):
+  `creeazaEditorMasa(optiuni)` → `{ element, articole, deseneaza(), redeseneaza(), cautaExtern(iduri, text), adaugaArticol(nume),
+  potrivesteLocal(a), verifica(), deschide(id) }`. Lista de alimente cu toate uneltele de la scanare (cantitate și unitate,
+  încredere, preparare, „Poate fi:”, „Împarte”, scoatere, sursa valorilor cu variante din aplicație / USDA / Open Food Facts,
+  căutare, „Scriu eu valorile”, „Salvează în alimentele mele”), adăugarea de alimente, totalul și „Înainte de salvare”.
+- **Nu salvează nimic**: primește articolele în forma de lucru (cu `potrivire`) și le dă înapoi în `editor.articole`; cine îl
+  folosește le transformă la salvare (`instantaneuArticolScanare`). Fiecare editor își ține starea (rânduri deschise,
+  căutări, probleme), deci pot exista mai multe deodată. Rezultatele unei căutări care sosesc după ce editorul a ieșit din
+  pagină se păstrează în listă, fără redesenare.
+- Opțiuni: `cuPreparare`, `etichetaTotal`, `cautareSus` + `indemnGol` + `laCodBare` (adăugarea fără poză), `ascunse`,
+  `butonAdauga`, `dupaTotal()` (elemente între total și listă), `laDesenare()` (după fiecare desenare: ex. butoanele
+  dialogului), `derulare()` (poziția derulării păstrată la redesenare). Învelișul `.editor-masa` are `display: contents`.
+- `scanare-ui.js`: `creeazaEditorScanare()` (scanarea cu poză și „Adaugă alimente” fără poză), `laDesenareScanare()`
+  (numărul de alimente din antet și butoanele), `scanare.articole` citește lista din editor.
+- Logică nouă în `scanare-baze.js` (cu teste): `articolGolScanare`, `numeDinCautareScanare`, `articolDinCautareScanare`.
+- Test în browser: `qa50.py` compară HTML-ul ecranului de verificare (25 de pași, plus masa salvată) cu versiunea dinainte.

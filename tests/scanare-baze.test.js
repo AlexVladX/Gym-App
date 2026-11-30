@@ -284,3 +284,32 @@ test('pluralul românesc găsește alimentul la singular (nuci → nucă, mere �
   for (const [a, b] of [['mar', 'marar'], ['cheese', 'cheeseburger'], ['pere', 'piper'], ['nuci', 'nucsoara'], ['para', 'paste']])
     assert.ok(!cuvinteEgaleScanare(a, b), `${a} ≠ ${b}`);
 });
+
+// Partea 1 (editorul comun de masă): articolele noi, aceleași reguli ca la scanare.
+test('editorul de masă: aliment nou gol și aliment ales din căutare (bucată, 100 g, rețetă)', () => {
+  const { articolManualScanare } = require('../scanare.js');
+  const gol = B.articolGolScanare(articolManualScanare(''));
+  assert.equal(gol.potrivire, null);
+  assert.equal(gol.stareCautare, 'gol');
+  assert.deepEqual([gol.unitate, gol.cantitate], ['g', null]);
+  assert.deepEqual([gol.candidatiLocali, gol.candidatiExterni], [[], []]);
+
+  const mar = ALIMENTE_BAZA.find(a => Array.isArray(a.buc) && a.buc[0] > 0);
+  const pMar = B.potrivireDinAliment(mar);
+  assert.equal(B.numeDinCautareScanare(pMar, 'altceva'), mar.nume, 'din aplicație: numele alimentului');
+  const a = B.articolDinCautareScanare(articolManualScanare(mar.nume), pMar);
+  assert.deepEqual([a.unitate, a.cantitate, a.grame], ['p0', 1, Math.round(mar.buc[0] * 10) / 10], '1 bucată, cu greutatea ei');
+  assert.equal(a.sursaGramaj, 'manual');
+  assert.ok(B.valoriArticolScanare(a).kcal > 0);
+
+  const usda = { tip: 'usda', id: 'u1', nume: 'Apples, raw', eticheta: 'USDA', per100: { kcal: 52, proteine: 0.3, carbohidrati: 13.8, grasimi: 0.2, fibre: 2.4 }, portii: [] };
+  assert.equal(B.numeDinCautareScanare(usda, ' măr verde'), 'Măr verde', 'din USDA: ce ai căutat, cu majusculă');
+  const b = B.articolDinCautareScanare(articolManualScanare('Măr verde'), usda);
+  assert.deepEqual([b.unitate, b.cantitate, b.grame], ['g', 100, 100]);
+  assert.equal(Math.round(B.valoriArticolScanare(b).kcal), 52);
+
+  const r = B.potrivireDinReteta(RETETE_BAZA[0], idx);
+  const c = B.articolDinCautareScanare(articolManualScanare(r.nume), r);
+  assert.deepEqual([c.unitate, c.cantitate], ['portie', 1]);
+  assert.ok(B.instantaneuArticolScanare(c).valoriPortie, 'se salvează ca porție de rețetă');
+});
