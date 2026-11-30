@@ -54,6 +54,8 @@ module.exports = [
   ['miel', 'Carne de miel (pulpă)', '17011', 'carne', 'carne', '#B5655A', [], 'carne'],
   ['sunca', 'Șuncă feliată', '07029', 'carne', 'mezel', '#E7A3A0', [], 'carne',
     { nota: 'Valori medii pentru șuncă feliată (≈11% grăsime); verifică eticheta produsului.' }],
+  ['pateu-ficat', 'Pateu de ficat', '07055', 'carne', 'crema', '#B98A6E', [], 'carne',
+    { nota: 'Valori medii USDA pentru pateu de ficat la conservă; compoziția diferă de la un producător la altul.' }],
 
   // ---------- Lactate și ouă ----------
   ['ou', 'Ouă', '01123', 'lactate', 'ou', '#F6C744', ['oua'], 'oua', { buc: [50, 'ou', 'ouă'] }],
@@ -100,6 +102,8 @@ module.exports = [
   ['pita', 'Pită', '18041', 'cereale', 'tortilla', '#E6C88F', ['gluten'], null, { buc: [60, 'pită', 'pite'] }],
   ['rondele-orez', 'Rondele de orez expandat', '19816', 'cereale', 'rondele-orez', '#E9DCC0', [], null, { buc: [9, 'rondea', 'rondele'] }],
   ['biscuiti-integrali', 'Biscuiți integrali sărați', '18235', 'cereale', 'biscuiti', '#C8955A', ['gluten'], null],
+  ['biscuiti-unt', 'Biscuiți simpli cu unt (tip Petit Beurre)', '18155', 'cereale', 'biscuiti', '#E2B76E', ['gluten', 'lapte'], 'lactate', { urme: ['oua'] }],
+  ['piscoturi', 'Pișcoturi', '18423', 'cereale', 'biscuiti', '#EFD49A', ['gluten', 'oua'], 'oua'],
   ['faina', 'Făină albă', '20081', 'cereale', 'invizibil', '#F5F0E6', ['gluten'], null],
   ['faina-integrala', 'Făină integrală', '20080', 'cereale', 'invizibil', '#D8C4A0', ['gluten'], null],
   ['taitei-orez', 'Tăiței de orez', '20133', 'cereale', 'paste', '#F2EDE0', [], null, { nota: 'Cantitatea e pentru tăițeii uscați.' }],
@@ -156,6 +160,7 @@ module.exports = [
   ['ardei-iute', 'Ardei iute', '11819', 'legume', 'invizibil', '#D7261E', [], null],
   ['masline', 'Măsline negre', '09193', 'legume', 'bile', '#2E2A2A', [], null],
   ['naut', 'Năut (conservă, scurs)', '16358', 'legume', 'bile', '#E3C28A', [], null],
+  ['naut-uscat', 'Năut uscat (boabe crude)', '16056', 'legume', 'bile', '#E3C28A', [], null],
   ['fasole-rosie', 'Fasole roșie (conservă, scursă)', '16145', 'legume', 'bile', '#8B2E2E', [], null],
   ['fasole-alba', 'Fasole albă (conservă)', '16051', 'legume', 'bile', '#EFE6D2', [], null],
   ['fasole-neagra', 'Fasole neagră (conservă)', '16316', 'legume', 'bile', '#2B2326', [], null],
