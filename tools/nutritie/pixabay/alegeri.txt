@@ -1,103 +1,134 @@
 # Pozele alese din planșele Pixabay (verificate vizual). Format: idRețetă|idPixabay
-md-tartine-branza-vaci|1489265
-md-hrisca-mere|1822178
-md-sandvis-curcan|2707322
-md-somon-afumat-secara|2802
-md-omleta-albusuri|10478949
-md-terci-malai-afine|531209
-g1-oua-fierte-rosii|5158977
-g1-batoane-ovaz-curmale|3256546
-g1-cottage-rosii-busuioc|447163
-g1-naut-copt|6757545
-g1-shake-proteic-lapte|642121
-g1-struguri-cascaval|3207531
-g1-mar-branza-vaci|10102270
-g1-bilute-cacao-cocos|2900615
-g1-toast-ou|447170
-g1-pepene-telemea|1606061
-g1-caise-caju|8432816
-g1-popcorn-parmezan|731053
-g1-lapte-cacao-banana|1058197
-g2-rondele-somon|2162364
-pr-bol-quinoa-naut|5326165
-pr-pilaf-tofu-ciuperci|529597
-pr-chiftele-vita-piure|4834235
-pr-cod-cuscus|8031138
-pr-iahnie-fasole|2729708
-pr-salata-ton-fasole|5470315
-pr-tofu-hrisca|5921491
-pr-muschi-porc-cartof-dulce|7868231
-pr-orez-pui-legume|3599567
-pr-salata-linte-telemea|2355232
-g2-sandvis-ton|10387224
-g2-budinca-proteica-cacao|5582984
-g2-tortilla-curcan|3048691
-g2-tofu-marinat|1478701
-g2-chefir-banana|5506822
-g2-salata-fructe-iaurt|3214412
-g2-shake-ciocolata|2527036
-g2-oua-crudite|1307604
-g2-mix-seminte-merisoare|57283
-g2-paine-ricotta-gem|7854483
-g2-bilute-proteice|2897663
-ci-pui-tava-legume|2931447
-ci-curcan-wok-orez|2996229
-ci-salata-pui-avocado|6964063
-ci-chiftele-curcan-paste|745468
-ci-tofu-taitei-orez|7209002
-ci-vita-piure-conopida|4530100
-ci-ciorba-perisoare|698639
-ci-cotlet-varza|272041
-ci-paste-spanac-ricotta|9450866
-ci-macrou-salata-varza|3266385
-ci-pizza-lipie|8278168
-ci-poke-somon|4926331
-ci-dovlecei-umpluti|2785617
-ci-tocana-linte|2707817
-ci-tacos-peste|1904921
-g2-cartof-dulce-branza|2006312
-ci-supa-broccoli-pui|7597909
-ci-fajitas-vita|3991301
-ro-musaca-cartofi|719704
-ro-varza-calita-porc|6247850
-ro-turte-nuca|3338311
-ro-placinte-mere|5479993
-ro-placinte-cartofi|8009289
-ro-tarta-visine|7760187
-ro-clatite-branza|4410605
-ro-galuste-prune|4040984
-ro-prajitura-mere|4640917
-ro-negresa|2390151
+md-frittata-ciuperci|3819386
+md-ovaz-sarat-ou|2765178
+md-ochiuri-bacon|4824364
+md-omleta-taraneasca|1290636
+md-oua-jumari-rosii|6582990
+md-omleta-ciuperci-sunca|2808678
+md-tartine-zacusca-ou|1266675
+md-sandvis-cald-sunca|1867208
+md-friganele|3483644
+md-gris-lapte|6387478
+md-clatite-gem|4410606
+md-pancakes-iaurt|9626862
+md-oua-carnaciori|4074826
+md-cereale-lapte-banana|898073
+g1-branza-vaci-ananas|3366530
+g1-rondele-hummus|3481623
+g1-banana-migdale|3221908
+g1-portocala-migdale|3221911
+g1-biscuiti-telemea-ardei|650029
+g1-rulouri-curcan|3285415
+g1-rondele-avocado-ou|1467286
+g1-oua-umplute|1670403
+g1-pasta-branza-biscuiti|932778
+g1-urda-miere|4628369
+g1-branza-rosii-castraveti|4059250
+pr-paste-ton-rosii|4876518
+pr-somon-cartof-dulce|9326315
+pr-pastrav-mamaliga|2900325
+pr-pui-cuptor-cartofi|5954894
+pr-friptura-vita-piure|4700101
+pr-supa-vita-legume|1503117
+pr-gulas-vita|3773134
+pr-carbonara|712664
+pr-lasagna|2069021
+pr-risotto-ciuperci|4457143
+pr-paste-cascaval-cuptor|10497825
+pr-peste-pane-piure|1505942
+pr-burger-vita|10571875
+pr-stroganoff-vita|693307
+pr-pizza-casa|3010062
+pr-curry-pui|7249247
+pr-shaorma-casa|10387272
+pr-paella|3460864
+g2-rondele-arahide-banana|3126527
+g2-smoothie-soia-arahide|1610797
+g2-curmale-unt-migdale|4579364
+g2-biscuiti-branza-rosii|181528
+g2-ovaz-copt-mere|6784949
+g2-pere-coapte-nuci|1448906
+g2-mere-coapte|1883934
+g2-iaurt-baut-banana|3231772
+g2-paine-pateu|5035819
+g2-mini-pizza-paine|775713
+g2-tiramisu|2157246
+ci-omleta-legume-branza|8266548
+ci-quesadilla-pui|1840186
+ci-creveti-dovlecel|1359814
+ci-mancare-mazare-pui|5300446
+ci-salata-orientala|4836552
+ci-pui-gratar-salata|1334632
+ci-supa-rosii|4773370
+ci-supa-crema-ciuperci|4528707
+ci-supa-crema-legume|2006317
+ci-cordon-bleu|2358900
+ci-cartofi-gratinati-sunca|2709035
+ci-pulpe-curcan-legume|218742
+ci-piure-carnati-varza|2023501
+ci-dorada-gratar|3483465
+ci-spaghete-rosii-busuioc|1392266
+ci-salata-pui-porumb|6932020
+ci-pui-teriyaki|3765240
+ci-souvlaki-pui|1649221
+ci-falafel-pita|1649231
+ci-ratatouille|5316199
+ro-poale-in-brau|2897882
+ro-cornulete|7668274
+ro-tocanita-porc|7556613
+ro-tocanita-pui|749365
+ro-ciulama-pui|7636985
+ro-papricas-pui|1605840
+ro-fasole-carnati|4161508
+ro-mancare-cartofi|6930432
+ro-fasole-verde-carne|3640538
+ro-praz-orez|2468682
+ro-pilaf-pui|4625963
+ro-chiftele-marinate|4556866
+ro-ghiveci|4381589
+ro-friptura-porc-tava|6599697
+ro-mici|719159
+ro-snitel-pui|2116422
+ro-ficatei-pui|4846584
+ro-saramura-peste|5977364
+ro-peste-prajit|5883821
+ro-ciuperci-umplute|5902888
+ro-cartofi-taranesti|5296671
+ro-ciorba-pui-grec|2030706
+ro-supa-galuste|6780244
+ro-ciorba-cartofi|2152265
+ro-ciorba-miel|1342395
+ro-ciorba-peste|4406566
+ro-ciorba-fasole-verde|8504108
+ro-ciorba-varza|4260907
+ro-salata-boeuf|812652
+ro-salata-vinete|10478963
+ro-salata-ardei-copti|2697189
+ro-salata-rosii-telemea|3337622
+ro-salata-cartofi-ou|4612428
+ro-salata-varza-morcov|574170
+ro-salata-fasole-rosie|997541
+ro-salata-sfecla|5793987
+ro-fasole-batuta|2126370
+ro-branzoaice|892909
+ro-gogosi-cuptor|5961003
+ro-pandispan-fructe|8152717
+ro-chec-marmorat|10379426
+ro-crema-zahar-ars|10455212
+ro-salam-biscuiti|4999564
+ro-prajitura-branza|2867614
 # Fără poză potrivită (rămân cu imaginea de rezervă):
-# md-frittata-ciuperci
-# md-ovaz-sarat-ou
-# g1-branza-vaci-ananas
-# g1-rondele-hummus
-# g1-banana-migdale
-# g1-portocala-migdale
-# g1-biscuiti-telemea-ardei
 # g1-para-ricotta
-# g1-rulouri-curcan
-# g1-rondele-avocado-ou
-# pr-paste-ton-rosii
-# pr-somon-cartof-dulce
+# g1-paine-zacusca
+# g1-rulouri-sunca
 # pr-varza-calita-pui
-# pr-pastrav-mamaliga
-# g2-rondele-arahide-banana
-# g2-smoothie-soia-arahide
 # g2-ricotta-piersici
-# g2-curmale-unt-migdale
-# g2-biscuiti-branza-rosii
-# g2-ovaz-copt-mere
 # g2-iaurt-in-prune
-# g2-pere-coapte-nuci
-# ci-omleta-legume-branza
-# ci-quesadilla-pui
-# ci-creveti-dovlecel
-# ci-mancare-mazare-pui
-# ci-salata-orientala
 # ci-cartof-dulce-umplut
 # ro-pomana-porcului
-# ro-poale-in-brau
 # ro-placinte-varza
-# ro-cornulete
+# ro-mancare-dovlecei
+# ro-varza-cluj
+# ro-pui-ceaun
+# ro-ciorba-ciuperci
+# ro-lapte-pasare
