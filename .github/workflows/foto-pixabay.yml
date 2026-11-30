@@ -1,0 +1,50 @@
+# Fotografiile rețetelor de pe Pixabay, în doi pași. Se pornește manual: Actions → „Fotografii Pixabay” → Run workflow.
+# Are nevoie de un secret în GitHub → Settings → Secrets and variables → Actions:
+#   PIXABAY_API_KEY — cheia gratuită de pe https://pixabay.com/api/docs/ (apare în pagină când ești logat)
+# Pasul „cauta”: caută variante și pune planșele în ramura „pixabay-candidati” (nu atinge aplicația).
+# Pasul „aplica”: pune în aplicație pozele din tools/nutritie/pixabay/alegeri.txt (direct pe main, după teste).
+name: Fotografii Pixabay
+on:
+  workflow_dispatch:
+    inputs:
+      pas:
+        description: 'cauta = fă planșele; aplica = pune pozele alese în aplicație'
+        required: true
+        default: cauta
+        type: choice
+        options: [cauta, aplica]
+permissions:
+  contents: write
+jobs:
+  foto:
+    runs-on: ubuntu-latest
+    env:
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+      NODE_PATH: /tmp/np/node_modules
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalează sharp
+        run: npm install --prefix /tmp/np sharp@0.33.5
+      - name: Caută variante
+        if: inputs.pas == 'cauta'
+        run: |
+          node tools/nutritie/pixabay/cauta.js
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout -B pixabay-candidati
+          git add -f pixabay-rezultate
+          git commit -m "Planșe Pixabay"
+          git push -f origin pixabay-candidati
+      - name: Aplică alegerile
+        if: inputs.pas == 'aplica'
+        run: |
+          node tools/nutritie/pixabay/aplica.js
+          node --test tests/*.test.js
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add foto-retete tools/nutritie/foto-pixabay.js nutritie-retete.js
+          git commit -m "Fotografii Pixabay pentru rețete" || echo "Nimic nou"
+          git push
