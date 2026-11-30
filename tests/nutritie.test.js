@@ -189,7 +189,7 @@ test('fotografiile rețetelor: fișiere WebP 800×600 existente, unice, cu surs�
     const f = im.fotoReteta(r);
     assert.ok(f, r.id);
     assert.equal(f.fisier, `foto-retete/${r.id}.webp`);
-    assert.ok(['Pexels', 'Wikimedia Commons', 'Unsplash'].includes(f.furnizor), r.id);
+    assert.ok(['Pexels', 'Wikimedia Commons', 'Unsplash', 'Pixabay'].includes(f.furnizor), r.id);
     if (f.furnizor === 'Pexels') {
       assert.match(f.idSursa, /^\d+$/);
       assert.ok(f.pagina.startsWith('https://www.pexels.com/photo/') && f.pagina.endsWith(`${f.idSursa}/`), r.id);
@@ -200,6 +200,13 @@ test('fotografiile rețetelor: fișiere WebP 800×600 existente, unice, cu surs�
       assert.ok(f.pagina.startsWith('https://unsplash.com/photos/') && f.pagina.endsWith(f.idSursa), r.id);
       assert.equal(f.linkLicenta, 'https://unsplash.com/license');
       assert.equal(im.textAtribuire(f), `Foto: ${f.autor} / Unsplash · Licența Unsplash`);
+    } else if (f.furnizor === 'Pixabay') {
+      // licența Pixabay: autor cu profil, pagina originală, fișier copiat local (fără adrese care expiră)
+      assert.match(f.idSursa, /^\d+$/);
+      assert.ok(f.pagina.startsWith('https://pixabay.com/') && f.pagina.includes(f.idSursa), r.id);
+      assert.ok(f.autor && f.profil.startsWith('https://pixabay.com/users/'), r.id);
+      assert.equal(f.linkLicenta, 'https://pixabay.com/service/license-summary/');
+      assert.equal(im.textAtribuire(f), `Foto: ${f.autor} / Pixabay · Licența Pixabay`);
     } else {
       // licențele CC cer autorul, licența cu link și linkul la original
       assert.ok(f.autor && f.licenta && f.linkLicenta.startsWith('https://creativecommons.org/'), r.id);
