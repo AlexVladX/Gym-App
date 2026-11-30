@@ -28,6 +28,8 @@ module.exports = [
   ['cod', 'Cod', '15015', 'carne', 'peste', '#F2EDE4', ['peste'], 'peste'],
   ['pastrav', 'Păstrăv', '15240', 'carne', 'peste', '#E7B29A', ['peste'], 'peste'],
   ['crap', 'Crap', '15008', 'carne', 'peste', '#C9A27E', ['peste'], 'peste'],
+  ['dorada', 'Doradă / lup de mare', '15091', 'carne', 'peste', '#D9C2A8', ['peste'], 'peste',
+    { nota: 'Valori USDA pentru biban de mare (lup de mare); dorada are valori foarte apropiate.' }],
   ['tilapia', 'Tilapia', '15261', 'carne', 'peste', '#F3E9DD', ['peste'], 'peste'],
   ['macrou', 'Macrou', '15046', 'carne', 'peste', '#B8B2A6', ['peste'], 'peste'],
   ['sardine', 'Sardine în ulei (conservă, scurse)', '15088', 'carne', 'peste', '#9C9A92', ['peste'], 'peste'],
@@ -49,6 +51,9 @@ module.exports = [
   ['burta-vita', 'Burtă de vită', '13341', 'carne', 'fasii', '#EDE4D3', [], 'carne'],
   ['ficat-miel', 'Ficat de miel', '17199', 'carne', 'carne', '#7A3030', [], 'carne'],
   ['ficat-pui', 'Ficăței de pui', '05027', 'carne', 'carne', '#8A3A32', [], 'carne'],
+  ['miel', 'Carne de miel (pulpă)', '17011', 'carne', 'carne', '#B5655A', [], 'carne'],
+  ['sunca', 'Șuncă feliată', '07029', 'carne', 'mezel', '#E7A3A0', [], 'carne',
+    { nota: 'Valori medii pentru șuncă feliată (≈11% grăsime); verifică eticheta produsului.' }],
 
   // ---------- Lactate și ouă ----------
   ['ou', 'Ouă', '01123', 'lactate', 'ou', '#F6C744', ['oua'], 'oua', { buc: [50, 'ou', 'ouă'] }],
@@ -104,6 +109,7 @@ module.exports = [
 
   ['foi-placinta', 'Foi de plăcintă (phyllo)', '18338', 'cereale', 'invizibil', '#F1E6CF', ['gluten'], null],
   ['pesmet', 'Pesmet', '18079', 'cereale', 'pudra', '#D9B47A', ['gluten'], null],
+  ['gris', 'Griș', '20066', 'cereale', 'pudra', '#EFE0B0', ['gluten'], null],
 
   // ---------- Legume ----------
   ['broccoli', 'Broccoli', '11090', 'legume', 'buchete', '#4C9A3A', [], null],
