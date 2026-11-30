@@ -150,3 +150,12 @@ test('server: prea multe cereri într-o oră → 429 „limita_cautari”, pe fi
   assert.doesNotThrow(() => ritm('a'), 'după o oră, cererile vechi nu mai contează');
   assert.throws(() => L.creeazaRitm(2, 1000, () => 0)('c', 3), e => e.status === 429);
 });
+
+test('un aliment cu mai multe fibre decât carbohidrați (eticheta din UE) trece validarea: backup, sincronizare', () => {
+  const { curataAliment } = require('../validare.js');
+  const seminte = { id: 'u-seminte', nume: 'Semințe', kcal: 614, proteine: 23.6, carbohidrati: 7.8, grasimi: 51.6, fibre: 12.1, cod: '4006381333931' };
+  const c = curataAliment(seminte);
+  assert.ok(c, 'nu se pierde la restaurare sau pe alt dispozitiv');
+  assert.equal(c.fibre, 12.1);
+  assert.equal(curataAliment({ ...seminte, proteine: 60, grasimi: 60 }), null, 'peste 100 g la 100 g rămâne invalid');
+});

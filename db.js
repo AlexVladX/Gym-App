@@ -21,7 +21,7 @@
 // Câmpurile noi sunt opționale și primesc valori implicite la citire.
 
 const DB_NUME = 'jurnal-antrenament';
-const DB_VERSIUNE = 12;
+const DB_VERSIUNE = 13;
 const STORES_DATE = ['sesiuni', 'exercitii', 'masuratori', 'rutine', 'alimente', 'retete', 'zileNutritie', 'planuriNutritie', 'listeCumparaturi'];
 const MAX_INSTANTANEE = 5;
 
@@ -57,6 +57,9 @@ function deschideBaza() {
       creeaza('conflicte', { keyPath: 'k' });
       // v12: istoricul meselor fotografiate (doar pe acest telefon: nu se sincronizează și nu intră în backup).
       creeaza('scanari', { keyPath: 'id' });
+      // v13 (Partea 3): mesele din poze salvate la Rețete (cu poza; în backup, în „Șterse recent” și în cont).
+      // Mesele scanate care încă au poza în istoric se importă o singură dată, după deschidere (importaMeseDinPozeV13).
+      creeaza('meseDinPoze', { keyPath: 'id' });
       // Înregistrările cu cheie numerică locală primesc un id comun tuturor dispozitivelor („uid”).
       for (const nume of ['sesiuni', 'masuratori', 'rutine', 'poze']) {
         const st = cerere.transaction.objectStore(nume);
@@ -77,7 +80,7 @@ function deschideBaza() {
 
 // Orice scriere terminată într-un store sincronizat anunță sincronizarea (cloud.js), care o trimite
 // după câteva secunde, dacă ești conectat la cont. Scrierile făcute chiar de sincronizare sunt marcate și nu contează.
-const STORES_SINCRONIZATE = new Set(['sesiuni', 'masuratori', 'rutine', 'poze', 'exercitii', 'alimente', 'retete', 'pozeRetete', 'zileNutritie', 'planuriNutritie', 'listeCumparaturi']);
+const STORES_SINCRONIZATE = new Set(['sesiuni', 'masuratori', 'rutine', 'poze', 'exercitii', 'alimente', 'retete', 'pozeRetete', 'zileNutritie', 'planuriNutritie', 'listeCumparaturi', 'meseDinPoze']);
 function urmaresteScrierile(bd) {
   const original = bd.transaction.bind(bd);
   bd.transaction = (stores, mod, ...rest) => {
@@ -143,9 +146,9 @@ function stergeSesiune(id, eticheta) {
 }
 
 // ----- Șterse recent (v6) -----
-const STORES_CU_COS = ['sesiuni', 'masuratori', 'poze', 'rutine', 'alimente', 'retete', 'pozeRetete', 'planuriNutritie'];
+const STORES_CU_COS = ['sesiuni', 'masuratori', 'poze', 'rutine', 'alimente', 'retete', 'pozeRetete', 'planuriNutritie', 'meseDinPoze'];
 // Stores cu cheie text (fără numerotare automată): la restaurare, un id ocupat primește un sufix.
-const STORES_CHEIE_TEXT = ['alimente', 'retete', 'pozeRetete', 'planuriNutritie'];
+const STORES_CHEIE_TEXT = ['alimente', 'retete', 'pozeRetete', 'planuriNutritie', 'meseDinPoze'];
 const ZILE_IN_COS = 30;
 
 // Mută o înregistrare în coș. Întoarce id-ul din coș (pentru „Anulează"), sau null dacă nu exista.
@@ -260,13 +263,13 @@ async function golesteCosulVechi(acum = Date.now()) {
 // Numărul de înregistrări din fiecare store și câte dintre ele se pot afișa (verificarea datelor).
 async function diagnosticBaza() {
   const brut = {};
-  for (const nume of [...STORES_DATE, 'poze', 'pozeRetete', 'cos']) brut[nume] = await cere(nume, 'readonly', st => st.getAll());
+  for (const nume of [...STORES_DATE, 'poze', 'pozeRetete', 'meseDinPoze', 'cos']) brut[nume] = await cere(nume, 'readonly', st => st.getAll());
   const [sesiuni, masuratori, rutine, poze, alimente, retete, pozeRetete, zileNutritie, planuriNutritie, listeCumparaturi] = await Promise.all([toateSesiunile(), toateMasuratorile(),
     toateRutinele(), toatePozele(), toateAlimenteleMele(), toateReteteleMele(), toatePozeleRetetelor(), toateZileleNutritie(), toatePlanurileNutritie(), cere('listeCumparaturi', 'readonly', st => st.getAll()).then(l => l.map(curataListaCumparaturi).filter(Boolean))]);
   const lizibile = { sesiuni: sesiuni.length, masuratori: masuratori.length, rutine: rutine.length, poze: poze.length,
     exercitii: brut.exercitii.filter(e => e && typeof e.nume === 'string').length, cos: brut.cos.length,
     alimente: alimente.length, retete: retete.length, pozeRetete: pozeRetete.length, zileNutritie: zileNutritie.length, planuriNutritie: planuriNutritie.length,
-    listeCumparaturi: listeCumparaturi.length };
+    listeCumparaturi: listeCumparaturi.length, meseDinPoze: brut.meseDinPoze.map(m => curataMasaDinPoza(m)).filter(Boolean).length };
   return Object.fromEntries(Object.keys(brut).map(k => [k, { total: brut[k].length, lizibile: lizibile[k] }]));
 }
 
@@ -564,6 +567,7 @@ async function inlocuiesteToate(date) {
   const stores = [...STORES_DATE];
   if (Array.isArray(date.poze)) stores.push('poze');
   if (Array.isArray(date.pozeRetete)) stores.push('pozeRetete');
+  if (Array.isArray(date.meseDinPoze)) stores.push('meseDinPoze');
   return new Promise((rezolva, respinge) => {
     const tranzactie = bd.transaction(stores, 'readwrite');
     for (const nume of stores) {
@@ -606,6 +610,34 @@ function citesteInstantaneu(id) {
   return cere('instantanee', 'readonly', st => st.get(id));
 }
 
+// ----- Mesele din poze (v13, Partea 3) -----
+// { id: 'mp-…', nume, masa, articole, total, portieIndividuala, poza (Blob | null), latime, inaltime, creat, folosit, nrFolosiri, permanent, modificat }
+function salveazaMasaDinPoza(m) { return cere('meseDinPoze', 'readwrite', st => st.put(m)); }
+function citesteMasaDinPoza(id) { return cere('meseDinPoze', 'readonly', st => st.get(id)).then(m => (m && curataMasaDinPoza(m)) || null); }
+async function toateMeseleDinPoze() {
+  const l = await cere('meseDinPoze', 'readonly', st => st.getAll());
+  return l.map(m => curataMasaDinPoza(m)).filter(Boolean);
+}
+function stergeMasaDinPoza(id, eticheta) { return mutaInCos('meseDinPoze', id, eticheta); }
+function exportaMeseDinPoze() { return cere('meseDinPoze', 'readonly', st => st.getAll()); }
+// Importul unic din istoricul scanărilor (o masă din poză pentru fiecare masă scanată care mai are poza),
+// marcat în „meta”, ca să nu se repete. planImport(scanari, mese) → mesele noi.
+async function importaMeseDinPozeV13(planImport) {
+  if (await cere('meta', 'readonly', st => st.get('importMeseDinPoze'))) return 0;
+  const [scanari, mese] = await Promise.all([cere('scanari', 'readonly', st => st.getAll()), cere('meseDinPoze', 'readonly', st => st.getAll())]);
+  const noi = planImport(scanari, mese);
+  const bd = await baza();
+  await new Promise((rezolva, respinge) => {
+    const t = bd.transaction(['meseDinPoze', 'meta'], 'readwrite');
+    for (const m of noi) t.objectStore('meseDinPoze').put(m);
+    t.objectStore('meta').put({ cand: Date.now(), numar: noi.length }, 'importMeseDinPoze');
+    t.oncomplete = () => rezolva();
+    t.onerror = () => respinge(t.error);
+    t.onabort = () => respinge(t.error);
+  });
+  return noi.length;
+}
+
 // ----- Istoricul scanărilor (v12) -----
 // { id, creat, data, ora, masa, nume, idIntrare, articole (copia), total, poza (Blob JPEG mic) | null, tokeni }
 function salveazaScanareIstoric(s) { return cere('scanari', 'readwrite', st => st.put(s)); }
@@ -625,7 +657,7 @@ async function stergePozeScanariIstoric(inainte = Infinity) {
 // ----- Ștergerea tuturor datelor -----
 async function stergeToateDatele() {
   const bd = await baza();
-  const toate = [...STORES_DATE, 'ciorna', 'instantanee', 'meta', 'poze', 'pozeRetete', 'cos', 'sincron', 'conflicte', 'scanari'];
+  const toate = [...STORES_DATE, 'ciorna', 'instantanee', 'meta', 'poze', 'pozeRetete', 'cos', 'sincron', 'conflicte', 'scanari', 'meseDinPoze'];
   return new Promise((rezolva, respinge) => {
     const tranzactie = bd.transaction(toate, 'readwrite');
     tranzactie.__dinSincron = true; // ștergerea de pe telefon nu se trimite în cont

@@ -8,7 +8,7 @@
 const SCRIPTURI_NUTRITIE = [
   'nutritie-alimente.js', 'nutritie-retete.js', 'nutritie-analiza.js', 'nutritie-imagini.js',
   'nutritie.js', 'nutritie-zi-ui.js', 'necesar-adaptiv-ui.js', 'nutritie-copiere-ui.js', 'cafea-ui.js', 'nutritie-saptamana-ui.js', 'nutritie-analiza-ui.js', 'nutritie-cumparaturi-ui.js',
-  'scanare.js', 'scanare-baze.js', 'editor-masa.js', 'scanare-ui.js', 'cod-bare.js', 'cod-bare-ui.js', 'acasa-mealprep.js',
+  'scanare.js', 'scanare-baze.js', 'editor-masa.js', 'scanare-ui.js', 'cod-bare.js', 'cod-bare-ui.js', 'mese-din-poze-ui.js', 'acasa-mealprep.js',
 ];
 
 let nutritiePornita = false;          // scripturile au rulat, initNutritie() și prima citire s-au făcut
@@ -37,6 +37,8 @@ function incarcaNutritia() {
       .then(async () => {
         initNutritie();
         try { await reincarcaNutritie(); } catch (err) { console.warn('Datele de nutriție nu au putut fi citite', err); }
+        // Partea 3: mesele din poze (importul unic din istoricul scanărilor și expirarea la 6 luni).
+        try { await reincarcaMeseDinPoze({ pornire: true }); } catch (err) { console.warn('Mesele din poze nu au putut fi citite', err); }
         nutritiePornita = true;
         for (const f of dupaNutritie.splice(0)) { try { f(); } catch (err) { console.warn(err); } }
       })

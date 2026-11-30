@@ -118,7 +118,8 @@ function curataAliment(a) {
     if (!numarInInterval(n, 0, max)) return null;
     v[camp] = n;
   }
-  if (v.proteine + v.carbohidrati + v.grasimi > 100.5 || v.fibre > v.carbohidrati + 0.5) return null;
+  // Fără „fibre ≤ carbohidrați”: pe etichetele din UE carbohidrații nu includ fibrele (ex. semințe: 7,8 g carbohidrați, 12,1 g fibre).
+  if (v.proteine + v.carbohidrati + v.grasimi > 100.5) return null;
   const lista = (x, valide) => (Array.isArray(x) ? [...new Set(x.filter(e => valide.includes(e)))] : []);
   const rez = {
     ...a, ...v,
@@ -258,11 +259,16 @@ function valideazaBackup(brut) {
     const curataLista = typeof curataListaCumparaturi === 'function' ? curataListaCumparaturi : require('./nutritie-cumparaturi.js').curataListaCumparaturi;
     date.listeCumparaturi = unicDupaId(curata(brut.listeCumparaturi, curataLista));
   }
+  if (Array.isArray(brut.meseDinPoze)) {
+    // În browser funcția vine din mese-din-poze.js (nucleu); în teste (Node) se încarcă aici.
+    const curataMp = typeof curataMasaDinPoza === 'function' ? curataMasaDinPoza : require('./mese-din-poze.js').curataMasaDinPoza;
+    date.meseDinPoze = unicDupaId(curata(brut.meseDinPoze, m => curataMp(m, { pozaText: true })));
+  }
   if (brut.setari && typeof brut.setari === 'object' && !Array.isArray(brut.setari)) date.setari = brut.setari;
 
   const lung = x => (Array.isArray(x) ? x.length : 0);
   const total = brut.sesiuni.length + brut.exercitii.length + brut.masuratori.length +
-    lung(brut.rutine) + lung(brut.poze) + lung(brut.alimente) + lung(brut.retete) + lung(brut.pozeRetete) + lung(brut.zileNutritie) + lung(brut.planuriNutritie) + lung(brut.listeCumparaturi);
+    lung(brut.rutine) + lung(brut.poze) + lung(brut.alimente) + lung(brut.retete) + lung(brut.pozeRetete) + lung(brut.zileNutritie) + lung(brut.planuriNutritie) + lung(brut.listeCumparaturi) + lung(brut.meseDinPoze);
   if (total > 0 && ignorate === total) {
     return { ok: false, eroare: 'Nicio înregistrare din fișier nu a putut fi citită. Fișierul pare deteriorat.' };
   }
@@ -282,6 +288,7 @@ function valideazaBackup(brut) {
       zileNutritie: date.zileNutritie ? date.zileNutritie.length : null,
       planuriNutritie: date.planuriNutritie ? date.planuriNutritie.length : null,
       listeCumparaturi: date.listeCumparaturi ? date.listeCumparaturi.length : null,
+      meseDinPoze: date.meseDinPoze ? date.meseDinPoze.length : null,
       exportat: typeof brut.exportat === 'string' ? brut.exportat : null,
     },
   };
@@ -292,7 +299,7 @@ function valideazaBackup(brut) {
 const NUME_PARTI_BACKUP = [
   ['rutine', 'rutinele'], ['alimente', 'alimentele tale'], ['retete', 'rețetele tale'], ['zileNutritie', 'mesele notate'],
   ['planuriNutritie', 'planurile de mese'], ['listeCumparaturi', 'listele de cumpărături'], ['poze', 'pozele de progres'],
-  ['pozeRetete', 'pozele rețetelor'], ['setari', 'setările (inclusiv țintele și preferințele de nutriție)'],
+  ['pozeRetete', 'pozele rețetelor'], ['meseDinPoze', 'mesele din poze'], ['setari', 'setările (inclusiv țintele și preferințele de nutriție)'],
 ];
 function partiPastrate(date, brut = date) {
   return NUME_PARTI_BACKUP.filter(([cheie]) => (cheie === 'setari' ? !(brut.setari && typeof brut.setari === 'object') : !Array.isArray(date[cheie])))

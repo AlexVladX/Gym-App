@@ -331,7 +331,7 @@ async function citesteColectie(def) {
   for (const rec of toate) {
     const cheie = cheieInregistrare(def, rec);
     if (!cheie) continue;
-    if (def.fisier && !(rec[def.fisier] instanceof Blob)) continue; // poză fără imagine: nu are ce trimite
+    if (def.fisier && !def.fisierOptional && !(rec[def.fisier] instanceof Blob)) continue; // poză fără imagine: nu are ce trimite
     const date = dateCloud(def, rec, idCont);
     rez.set(cheie, { rec, date, amprenta: amprentaCloud(date) });
   }
@@ -344,7 +344,7 @@ async function citesteLocal(def, cheie) {
   const rec = def.cheie === 'uid'
     ? await cere(def.store, 'readonly', st => st.index('uid').get(cheie))
     : await cere(def.store, 'readonly', st => st.get(cheie));
-  if (!rec || (def.fisier && !(rec[def.fisier] instanceof Blob))) return null;
+  if (!rec || (def.fisier && !def.fisierOptional && !(rec[def.fisier] instanceof Blob))) return null;
   return dateCloud(def, rec, idCont);
 }
 
@@ -361,6 +361,7 @@ function curataDinCloud(def, date) {
     zileNutritie: typeof curataZiNutritie === 'function' ? curataZiNutritie : null,
     planuriNutritie: typeof curataPlanNutritie === 'function' ? curataPlanNutritie : null,
     listeCumparaturi: typeof curataListaCumparaturi === 'function' ? curataListaCumparaturi : null,
+    meseDinPoze: typeof curataMasaDinPoza === 'function' ? curataMasaDinPoza : null,
   }[def.colectie];
   if (def.colectie === 'poze') return typeof date.data === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date.data) && date.__fisier ? date : null;
   if (def.colectie === 'pozeRetete') return typeof date.id === 'string' && date.__fisier ? date : null;
@@ -386,7 +387,7 @@ async function aplicaLocal(def, cheie, date, sters) {
     if (def.fisier) {
       const f = rec.__fisier;
       delete rec.__fisier;
-      rec[def.fisier] = await sinc.adaptor.descarcaFisier(f.cale); // aruncă eroare fără internet: se reia data viitoare
+      rec[def.fisier] = f ? await sinc.adaptor.descarcaFisier(f.cale) : null; // aruncă eroare fără internet: se reia data viitoare
     }
   }
   const t = await tranzactieSincron(def.store, 'readwrite');
@@ -560,7 +561,7 @@ async function proceseazaRand(rand, harta) {
   const gata = asteaptaTranzactia(t);
   try {
     const existent = def.cheie === 'uid' ? await cerereIdb(st.index('uid').get(rand.cheie)) : await cerereIdb(st.get(rand.cheie));
-    const local = existent && !(def.fisier && !(existent[def.fisier] instanceof Blob)) ? dateCloud(def, existent, idCont) : null;
+    const local = existent && !(def.fisier && !def.fisierOptional && !(existent[def.fisier] instanceof Blob)) ? dateCloud(def, existent, idCont) : null;
     const d = decideRand(def, rand, local, h);
     if (d.actiune === 'conflict') {
       t.objectStore('conflicte').put({ k, colectie: def.colectie, cheie: rand.cheie, local, server: rand.date, serverSters: Boolean(rand.sters),
@@ -577,7 +578,7 @@ async function proceseazaRand(rand, harta) {
           const rec = { ...curat };
           if (def.fisier) {
             delete rec.__fisier;
-            rec[def.fisier] = imagine || (existent && existent[def.fisier]);
+            rec[def.fisier] = imagine || (curat.__fisier ? existent && existent[def.fisier] : null) || null;
           }
           if (def.cheie === 'uid') {
             if (existent) st.put({ ...rec, [def.local]: existent[def.local] });

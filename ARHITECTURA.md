@@ -695,3 +695,31 @@ nu doar în CSS, ca să rămână corecte chiar fără foaia de stil.
   „Adaugă în listă”; alimentul se salvează în Alimente cu codul; `articolLucruDinAliment` îl pune în editor, iar dialogul
   mesei se redeschide cu aceeași stare (`stare.editor`, nume, masă, oră).
 - Teste: `tests/editare-masa-zi.test.js`; în browser `qa51.py` (flux complet) și `qa50.py` (scanarea rămâne identică).
+
+## Mesele din poze salvate la Rețete (v71, Partea 3)
+
+- **Unde stau**: store nou `meseDinPoze` (IndexedDB v13), separat de istoricul scanărilor (`scanari`): istoricul rămâne o
+  înregistrare a scanării (miniatură 480 px, regula lui de 30/90 zile, doar pe telefon); masa din poză e „rețeta” ta, refăcută
+  și editată, cu poza mare și termen propriu. Forma: `{ id: 'mp-…', nume, masa, articole (forma din zi), total,
+  portieIndividuala, poza (Blob ≤ 1024 px, JPEG 0,75 | null), latime, inaltime, creat, folosit, nrFolosiri, permanent,
+  modificat, idScanare?, importat? }`. În zi, masa are `idMasaPoza` (validată în `curataIntrareMasa`).
+- **Logica** (`mese-din-poze.js`, nucleu, după nutritie-zi.js): `stareMasaPoza` (6 luni de la `folosit`, avertizare la 7 zile,
+  „permanent”), `meseDeExpirat`, `meseCareExpiraCurand`, `gasesteDuplicatMasaPoza` (același nume + aceleași alimente),
+  `masaPozaDinIntrare`, `actualizeazaMasaPoza`, `folositaMasaPoza`, `intrareDinMasaPoza`, `potrivesteMasaPoza`,
+  `retetaDinMasaPoza` („Transformă în rețetă”), `planImportMeseDinPoze` (importul unic), `curataMasaDinPoza` (validare).
+  Teste: `tests/mese-din-poze.test.js`.
+- **Migrare v12 → v13**: `onupgradeneeded` creează store-ul; `importaMeseDinPozeV13` (la prima încărcare a nutriției,
+  marcat în `meta.importMeseDinPoze`) transformă mesele scanate care mai au poza în istoric (o masă per mâncare).
+- **Expirarea**: la încărcarea nutriției (`reincarcaMeseDinPoze({ pornire: true })`), mesele expirate trec în „Șterse
+  recent” (`STORES_CU_COS`); zilele nu se ating (masa din zi are copia ei).
+- **Interfața** (`mese-din-poze-ui.js`): salvarea automată după scanare (`salveazaMasaDinPozaDupaScanare`, cu „Ai deja masa
+  asta”), cardurile (Rețete → chip „Din poze”; căutarea din Rețete și din „Adaugă la masă”), refacerea și gestionarea
+  (`deschideMasaDinPoza`: editorul comun, „Adaugă în zi” + „Da, așa o fac de acum / Doar azi”, „Salvează doar masa”,
+  permanent, altă poză, „Transformă în rețetă”, ștergere), „Recente” cu poza (refacerea repornește termenul), nota de pe
+  Acasă, „Actualizezi și masa salvată?” la editarea din „Ziua mea”.
+- **Setări**: `setari.meseDinPoze` = `cuPoza` | `faraPoza` | `nu` (separat de `pozeScanare`, care rămâne pentru istoric);
+  Setări → Date: spațiul ocupat și „Șterge mesele din poze nefolosite de peste N luni” (cele permanente rămân).
+- **Backup**: `meseDinPoze` (poza ca data-URL) în backupul cu poze; validare în `valideazaBackup`.
+- **Cont**: colecția `meseDinPoze` cu `fisier: 'poza', fisierOptional: true` (se sincronizează și fără poză); pozele în
+  spațiul privat de fișiere (`<cont>/meseDinPoze/<id>`), aceleași reguli ca pozele rețetelor.
+- Teste în browser: `qa52.py` (acceptanța din prompt, dubluri, expirare, setări, backup, cont, migrarea reală v12 → v13).

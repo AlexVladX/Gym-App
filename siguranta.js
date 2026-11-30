@@ -53,7 +53,7 @@ if (typeof module !== 'undefined') {
 
 // ====================== În pagină ======================
 const NUME_TIP_COS = { meseZi: 'Mese din', sesiuni: 'Antrenament', masuratori: 'Măsurătoare', poze: 'Poză', rutine: 'Rutină',
-  alimente: 'Aliment', retete: 'Rețetă', pozeRetete: 'Poză de rețetă', planuriNutritie: 'Plan de mese' };
+  alimente: 'Aliment', retete: 'Rețetă', pozeRetete: 'Poză de rețetă', planuriNutritie: 'Plan de mese', meseDinPoze: 'Masă din poză' };
 
 // După o ștergere: mesaj cu „Anulează" care pune înregistrarea înapoi.
 function notificaStergere(text, idCos, dupaRestaurare) {
@@ -85,6 +85,7 @@ async function dupaRestaurareDinCos(tip) {
   else if (tip === 'poze') await reincarcaPoze();
   else if (tip === 'rutine') randeazaBiblioteca();
   else if (tip === 'alimente' || tip === 'retete' || tip === 'pozeRetete' || tip === 'planuriNutritie') await reincarcaNutritiaDacaE();
+  else if (tip === 'meseDinPoze') { if (typeof reincarcaMeseDinPoze === 'function') await reincarcaMeseDinPoze(); await reincarcaNutritiaDacaE(); }
   else if (tip === 'meseZi') {
     if (typeof semnaleazaModificare === 'function') semnaleazaModificare(); // restaurarea scrie direct în bază: o trimitem în cont
     if (typeof ziNutritie !== 'undefined' && ziNutritie) ziNutritie = { data: '', mese: [] }; // ziua afișată se recitește
@@ -128,7 +129,7 @@ async function deseneazaCos() {
         try { await restaureazaDinCos(x.id); } catch (err) { console.error(err); notifica(mesajEroareSalvare(err, 'Nu s-a putut restaura.'), 'eroare'); return; }
         await dupaRestaurareDinCos(x.tip);
         await deseneazaCos();
-        notifica(x.tip === 'meseZi' ? 'Felurile de mâncare au fost puse înapoi în zi.' : `${NUME_TIP_COS[x.tip]} restaurat${['masuratori', 'poze', 'rutine', 'retete', 'pozeRetete'].includes(x.tip) && x.tip !== 'planuriNutritie' ? 'ă' : ''}.`, 'succes');
+        notifica(x.tip === 'meseZi' ? 'Felurile de mâncare au fost puse înapoi în zi.' : `${NUME_TIP_COS[x.tip]} restaurat${['masuratori', 'poze', 'rutine', 'retete', 'pozeRetete', 'meseDinPoze'].includes(x.tip) && x.tip !== 'planuriNutritie' ? 'ă' : ''}.`, 'succes');
       } }),
       buton({ icon: 'cos', tip: 'fantoma', eticheta: `Șterge definitiv: ${NUME_TIP_COS[x.tip]} ${descriereElementCos(x)}`, onclick: async () => {
         const da = await confirma({ titlu: 'Ștergi definitiv?', text: `${NUME_TIP_COS[x.tip]} ${descriereElementCos(x)} nu mai poate fi recuperat(ă) decât dintr-un backup.`, ok: 'Șterge definitiv', pericol: true });
@@ -154,7 +155,7 @@ async function verificaDatele() {
   }
   const nume = { sesiuni: 'Antrenamente', masuratori: 'Măsurători', rutine: 'Rutine', exercitii: 'Exerciții folosite', poze: 'Poze',
     retete: 'Rețetele tale', alimente: 'Alimentele tale', pozeRetete: 'Poze de rețete', zileNutritie: 'Zile cu mese notate',
-    planuriNutritie: 'Planuri de mese', listeCumparaturi: 'Liste de cumpărături', cos: 'Șterse recent' };
+    planuriNutritie: 'Planuri de mese', listeCumparaturi: 'Liste de cumpărături', meseDinPoze: 'Mese din poze', cos: 'Șterse recent' };
   const probleme = Object.entries(d).filter(([k, v]) => k !== 'cos' && v.total !== v.lizibile);
   rez.replaceChildren(
     el('div', { class: 'tabel-compara' }, Object.entries(nume).map(([k, n]) => el('div', { class: 'tabel-compara-rand verificare' }, [

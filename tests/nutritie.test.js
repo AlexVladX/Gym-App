@@ -137,7 +137,8 @@ test('alimentele proprii se validează strict', () => {
   assert.equal(a.campViitor, 42); // câmpurile necunoscute se păstrează
   assert.equal(v.curataAliment({ ...bun, id: 'pui-piept' }), null); // id-urile bibliotecii nu se pot suprascrie
   assert.equal(v.curataAliment({ ...bun, proteine: 60, carbohidrati: 30, grasimi: 20 }), null); // peste 100 g
-  assert.equal(v.curataAliment({ ...bun, fibre: 6 }), null); // fibre mai multe decât carbohidrații
+  // Fibre mai multe decât carbohidrații: valid (pe etichetele din UE carbohidrații se trec fără fibre).
+  assert.equal(v.curataAliment({ ...bun, fibre: 6 }).fibre, 6);
   assert.equal(v.curataAliment({ ...bun, kcal: -1 }), null);
   assert.equal(v.curataAliment({ ...bun, kcal: '70' }).kcal, 70);
   assert.equal(v.curataAliment({ ...bun, cat: 'x', animal: 'x' }).cat, 'altele');

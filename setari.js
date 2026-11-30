@@ -13,7 +13,7 @@
 const SETARI_IMPLICITE = { minRep: 8, maxRep: 12, pasKg: 2.5, ecranAprins: true, pauzaSec: 90, pauzaAutomata: true, semnal: true, notificariPauza: false,
   inaltimeCm: null, obiectiv: null, obiectivSaptamanal: 3, retetePreferate: [],
   tinteNutritie: null, anNastere: null, sex: null, activitate: null, scopNutritie: null, preferinteNutritie: null, mod: 'gym', tema: 'intunecata', profil: {},
-  cafeleZilnice: [], limitaCofeina: 400, pozeScanare: '30', limitaScanari: null,
+  cafeleZilnice: [], limitaCofeina: 400, pozeScanare: '30', limitaScanari: null, meseDinPoze: 'cuPoza',
   necesarAdaptiv: { pornit: true, ziVerificare: 1 }, istoricTinte: [], echipamentSala: [] };
 const setari = { ...SETARI_IMPLICITE };
 
@@ -54,6 +54,8 @@ function curataSetari(sursa) {
   if (intreg(sursa.limitaCofeina, 50, 1000)) rez.limitaCofeina = sursa.limitaCofeina;
   // Scanarea meselor (etapa 4): câte zile se păstrează pozele ('nu' | '30' | '90' | 'mereu') și limita ta de scanări pe zi (null = a serverului).
   if (['nu', '30', '90', 'mereu'].includes(sursa.pozeScanare)) rez.pozeScanare = sursa.pozeScanare;
+  // Partea 3: mesele din poze salvate la Rețete (cu poză / fără poză / deloc); istoricul scanărilor are setarea lui.
+  if (['cuPoza', 'faraPoza', 'nu'].includes(sursa.meseDinPoze)) rez.meseDinPoze = sursa.meseDinPoze;
   if (sursa.limitaScanari === null || intreg(sursa.limitaScanari, 1, 200)) rez.limitaScanari = sursa.limitaScanari;
   // Echipamentul din sala ta (etapa 7, funcția 3): gol = totul disponibil
   if (Array.isArray(sursa.echipamentSala)) rez.echipamentSala = curataEchipamentSala(sursa.echipamentSala);

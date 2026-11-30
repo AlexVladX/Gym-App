@@ -335,8 +335,40 @@ async function deschideIstoricScanari(idDeschis = null) {
   if (tinta) deseneazaDetaliu(tinta); else deseneazaLista();
 }
 
+// Setări → Date: spațiul meselor din poze și ștergerea celor nefolosite de mult (cele „permanente” rămân).
+async function deseneazaSetariMeseDinPoze() {
+  const loc = document.getElementById('set-mese-poze');
+  if (!loc) return;
+  let mese = [];
+  try { mese = await toateMeseleDinPoze(); } catch (_) { /* fără bază */ }
+  const octeti = mese.reduce((t, m) => t + (m.poza instanceof Blob ? m.poza.size : 0), 0);
+  const mb = octeti / 1024 / 1024;
+  const luni = el('select', { 'aria-label': 'Nefolosite de peste' }, [1, 2, 3, 4, 5].map(n => el('option', { value: String(n), text: n === 1 ? 'o lună' : `${n} luni` })));
+  luni.value = '3';
+  loc.replaceChildren(
+    el('p', { class: 'sectiune-eticheta mt', text: 'Mesele din poze' }),
+    el('p', { class: 'nota', text: mese.length
+      ? `${plural(mese.length, 'masă salvată', 'mese salvate')}, ${mb < 0.1 ? 'sub 0,1' : mb.toFixed(1).replace('.', ',')} MB de poze. Fiecare expiră singură la 6 luni de la ultima folosire, dacă nu e păstrată permanent.`
+      : 'Nicio masă din poză salvată.' }),
+    mese.length ? el('div', { class: 'rand aliniat masa-poza-curata' }, [el('span', { text: 'Șterge cele nefolosite de peste' }), luni]) : null,
+    mese.length ? buton({ text: 'Șterge mesele din poze nefolosite', icon: 'cos', tip: 'fantoma', mic: true, lat: true, onclick: async () => {
+      const n = Number(luni.value);
+      const limita = Date.now() - n * 30.44 * 86400000;
+      const vechi = mese.filter(m => !m.permanent && (m.folosit || m.creat) < limita);
+      if (!vechi.length) { notifica(`Nicio masă din poză nefolosită de peste ${n === 1 ? 'o lună' : `${n} luni`} (cele permanente nu se șterg).`, 'info'); return; }
+      if (!(await confirma({ titlu: 'Ștergi mesele din poze nefolosite?', text: `${plural(vechi.length, 'masă din poză nefolosită', 'mese din poze nefolosite')} de peste ${n === 1 ? 'o lună' : `${n} luni`} ${vechi.length === 1 ? 'trece' : 'trec'} în „Șterse recent” (30 de zile). Cele permanente și mesele deja notate în zile rămân.`, ok: 'Șterge', pericol: true }))) return;
+      for (const m of vechi) await stergeMasaDinPoza(m.id, m.nume);
+      if (typeof reincarcaMeseDinPoze === 'function' && typeof meseDinPozeCache !== 'undefined') await reincarcaMeseDinPoze();
+      notifica(`${plural(vechi.length, 'masă din poză mutată', 'mese din poze mutate')} în „Șterse recent”.`, 'succes');
+      deseneazaSetariMeseDinPoze();
+      if (typeof deseneazaCos === 'function') deseneazaCos();
+    } }) : null,
+  );
+}
+
 // Cardul din Setări: păstrarea pozelor, limita ta, scanările de azi și costul estimat al lunii.
 async function deseneazaSetariScanare() {
+  deseneazaSetariMeseDinPoze();
   const card = document.getElementById('set-scanare');
   if (!card) return;
   const c = citesteContorScanari();
@@ -347,6 +379,15 @@ async function deseneazaSetariScanare() {
     setari.pozeScanare = poze.value; salveazaSetari();
     const n = await curataPozeExpirateScanari();
     if (n) notifica(`${plural(n, 'poză ștearsă', 'poze șterse')} (valorile au rămas).`, 'info');
+  });
+  const mesePoza = el('select', { id: 'set-mese-din-poze', 'aria-label': 'Mesele scanate la Rețete' }, [
+    { id: 'cuPoza', nume: 'Păstrează-le, cu poza' }, { id: 'faraPoza', nume: 'Păstrează-le fără poză' }, { id: 'nu', nume: 'Nu le salva' },
+  ].map(o => el('option', { value: o.id, text: o.nume })));
+  mesePoza.value = setari.meseDinPoze || 'cuPoza';
+  mesePoza.addEventListener('change', () => {
+    setari.meseDinPoze = mesePoza.value; salveazaSetari();
+    notifica(mesePoza.value === 'nu' ? 'Scanările noi nu se mai salvează la Rețete. Cele salvate rămân (le ștergi din Setări → Date).'
+      : mesePoza.value === 'faraPoza' ? 'Scanările noi se salvează la Rețete fără poză. Pozele celor salvate rămân.' : 'Scanările noi se salvează la Rețete, cu poza.', 'info', 5000);
   });
   const limita = el('input', { id: 'set-limita-scanari', type: 'number', inputmode: 'numeric', min: '1', max: '200', class: 'camp-scurt', value: setari.limitaScanari || '', placeholder: String((c && c.limitaServer) || 20), 'aria-label': 'Limita ta de scanări pe zi' });
   limita.addEventListener('change', () => {
@@ -361,8 +402,10 @@ async function deseneazaSetariScanare() {
   const lunaAceasta = c && c.luna === azi.slice(0, 7);
   const cost = lunaAceasta ? costEstimatScanari(c) : 0;
   card.replaceChildren(
-    el('div', { class: 'rand aliniat' }, [el('label', { for: 'set-poze-scanare', text: 'Păstrează pozele scanărilor' }), poze]),
-    el('p', { class: 'nota', text: 'Pozele stau doar pe acest telefon (nu se urcă în cont). Când expiră se șterg singure; valorile meselor rămân.' }),
+    el('div', { class: 'rand aliniat' }, [el('label', { for: 'set-mese-din-poze', text: 'Mesele scanate la Rețete' }), mesePoza]),
+    el('p', { class: 'nota', text: 'Fiecare scanare salvată în zi rămâne la Rețete → „Din poze”, ca s-o poți reface fără o poză nouă. Expiră la 6 luni de la ultima folosire (le poți păstra permanent). Cu contul conectat, se sincronizează, cu tot cu poze, ca pozele rețetelor.' }),
+    el('div', { class: 'rand aliniat' }, [el('label', { for: 'set-poze-scanare', text: 'Istoricul scanărilor: păstrează pozele' }), poze]),
+    el('p', { class: 'nota', text: 'Pozele din istoricul scanărilor stau doar pe acest telefon (nu se urcă în cont). Când expiră se șterg singure; valorile meselor rămân.' }),
     el('div', { class: 'rand aliniat' }, [el('label', { for: 'set-limita-scanari', text: 'Limita ta de scanări pe zi' }), limita]),
     el('p', { class: 'nota', text: `Gol = limita serverului (${(c && c.limitaServer) || 20}). Azi: ${c && c.zi === azi ? `${c.aziServer} ${c.aziServer === 1 ? 'scanare' : 'scanări'}` : 'nicio scanare'}.` }),
     el('p', { class: 'nota', text: lunaAceasta

@@ -21,6 +21,15 @@ function textInBlob(dataUrl) {
   for (let i = 0; i < bin.length; i++) octeti[i] = bin.charCodeAt(i);
   return new Blob([octeti], { type: tip });
 }
+// Mesele din poze (Partea 3): poza (opțională) ca text; o masă fără poză intră la fel.
+async function meseDinPozePentruBackup() {
+  const rez = [];
+  for (const m of await exportaMeseDinPoze()) {
+    if (!m) continue;
+    rez.push({ ...m, poza: m.poza instanceof Blob ? await blobInText(m.poza) : null });
+  }
+  return rez;
+}
 async function pozePentruBackup(sursa = exportaPoze) {
   const poze = await sursa();
   const rez = [];
@@ -47,6 +56,7 @@ async function construiesteBackup({ cuPoze = true } = {}) {
   if (cuPoze) {
     backup.poze = await pozePentruBackup();
     backup.pozeRetete = await pozePentruBackup(exportaPozeRetete);
+    backup.meseDinPoze = await meseDinPozePentruBackup();
   }
   return backup;
 }
@@ -106,6 +116,7 @@ function textRezumat(r) {
   if (r.zileNutritie) parti.push(plural(r.zileNutritie, 'zi cu mese notate', 'zile cu mese notate'));
   if (r.planuriNutritie) parti.push(plural(r.planuriNutritie, 'plan de mese', 'planuri de mese'));
   if (r.listeCumparaturi) parti.push(plural(r.listeCumparaturi, 'listă de cumpărături', 'liste de cumpărături'));
+  if (r.meseDinPoze) parti.push(plural(r.meseDinPoze, 'masă din poză', 'mese din poze'));
   return parti.join(', ');
 }
 
@@ -136,7 +147,7 @@ async function restaureaza(brut, sursa) {
   // Pozele intră în copie doar dacă restaurarea le înlocuiește (backupul are poze).
   try {
     await salveazaCiornaAcum();
-    await salveazaInstantaneu('Înainte de restaurare', await construiesteBackup({ cuPoze: Array.isArray(date.poze) || Array.isArray(date.pozeRetete) }));
+    await salveazaInstantaneu('Înainte de restaurare', await construiesteBackup({ cuPoze: Array.isArray(date.poze) || Array.isArray(date.pozeRetete) || Array.isArray(date.meseDinPoze) }));
   } catch (err) {
     console.error(err);
     notifica('Nu s-a putut face copia de siguranță, așa că restaurarea a fost oprită. Datele actuale nu au fost modificate.', 'eroare');
@@ -147,6 +158,7 @@ async function restaureaza(brut, sursa) {
     const deScris = { ...date };
     if (Array.isArray(date.poze)) deScris.poze = date.poze.map(p => ({ ...p, imagine: textInBlob(p.imagine) }));
     if (Array.isArray(date.pozeRetete)) deScris.pozeRetete = date.pozeRetete.map(p => ({ ...p, imagine: textInBlob(p.imagine) }));
+    if (Array.isArray(date.meseDinPoze)) deScris.meseDinPoze = date.meseDinPoze.map(m => ({ ...m, poza: m.poza ? textInBlob(m.poza) : null }));
     await inlocuiesteToate(deScris);
   } catch (err) {
     console.error(err);

@@ -167,7 +167,7 @@ function imagineIntrare(i) {
   if (r) return imagineReteta(r, 'zi-imagine');
   // Masă din poză: imaginea generică până se încarcă poza ei (incarcaPozeZi), dacă mai e păstrată.
   return el('img', { class: 'zi-imagine imagine-rezerva', alt: '', src: urlImagineRezerva(numeMasa(i.masa)),
-    'data-poza-intrare': i.scanare && i.sursa !== 'alimente' ? i.id : null });
+    'data-poza-intrare': i.scanare && i.sursa !== 'alimente' ? i.id : null, 'data-masa-poza': i.idMasaPoza || null });
 }
 
 // Miniaturile meselor din poză din ziua afișată (doar ale ei). Adresele vechi se eliberează la fiecare desenare.
@@ -181,7 +181,8 @@ async function incarcaPozeZi() {
   try { scanari = await toateScanarileIstoric(); } catch (err) { console.warn(err); return; }
   for (const img of imgs) {
     if (!img.isConnected) continue;
-    const poza = pozaPentruIntrare(scanari, img.dataset.pozaIntrare);
+    const mp = img.dataset.masaPoza && typeof masaPozaDupaId === 'function' ? masaPozaDupaId(img.dataset.masaPoza) : null;
+    const poza = (mp && mp.poza instanceof Blob ? mp.poza : null) || pozaPentruIntrare(scanari, img.dataset.pozaIntrare);
     if (!poza) continue;
     const u = URL.createObjectURL(poza);
     urluriPozeZi.push(u);
@@ -843,21 +844,33 @@ function deschideIntrarea(i) {
 // dialogul cu porțiile și masa.
 function alegeRetetaPentruMasa(idMasa, { data = dataZiNutritie, direct = false } = {}) {
   let doarMasa = true;
+  let dinPoze = false; // Partea 3: mesele din poze salvate la Rețete
   let cautare = '';
   const lista = el('div', { class: 'selector-retete' });
   const input = el('input', { type: 'search', placeholder: 'Caută rețetă sau ingredient', autocomplete: 'off', 'aria-label': 'Caută rețetă' });
   const comutator = el('div', { class: 'chipuri chipuri-mici' });
   const deseneaza = () => {
-    comutator.replaceChildren(
-      el('button', { type: 'button', class: 'chip chip-mic' + (doarMasa ? ' activ' : ''), text: numeMasa(idMasa), onclick: () => { doarMasa = true; deseneaza(); } }),
-      el('button', { type: 'button', class: 'chip chip-mic' + (!doarMasa ? ' activ' : ''), text: 'Toate rețetele', onclick: () => { doarMasa = false; deseneaza(); } }),
-    );
+    comutator.replaceChildren(...[
+      el('button', { type: 'button', class: 'chip chip-mic' + (doarMasa && !dinPoze ? ' activ' : ''), text: numeMasa(idMasa), onclick: () => { doarMasa = true; dinPoze = false; deseneaza(); } }),
+      el('button', { type: 'button', class: 'chip chip-mic' + (!doarMasa && !dinPoze ? ' activ' : ''), text: 'Toate rețetele', onclick: () => { doarMasa = false; dinPoze = false; deseneaza(); } }),
+      typeof meseDinPozeCache !== 'undefined' && meseDinPozeCache.length ? el('button', { type: 'button', class: 'chip chip-mic' + (dinPoze ? ' activ' : ''), text: 'Din poze', onclick: () => { dinPoze = true; deseneaza(); } }) : null,
+    ].filter(Boolean));
     const cuvinte = normalizeazaText(cautare).split(/\s+/).filter(Boolean);
+    // Mesele din poze: toate (chip-ul „Din poze”) sau cele care se potrivesc căutării, deasupra rețetelor.
+    const mesePoza = typeof meseDinPozeFiltrate === 'function' && (dinPoze || cuvinte.length) ? meseDinPozeFiltrate({ cautare }) : [];
+    const randuriPoza = mesePoza.slice(0, 30).map(m => el('button', { type: 'button', class: 'selector-reteta selector-masa-poza', onclick: () => d.inchide(() => deschideMasaDinPoza(m.id, { tinta: { masa: idMasa, data } })) }, [
+      imagineMasaPoza(m, 'zi-imagine'),
+      el('span', { class: 'zi-intrare-text' }, [
+        el('strong', { text: m.nume }),
+        el('span', { class: 'nota', text: `${fmtNr(m.total.kcal)} kcal · ${macroScurt(m.total)} · din poză` }),
+      ]),
+    ]));
+    if (dinPoze) { lista.replaceChildren(...(randuriPoza.length ? randuriPoza : [el('p', { class: 'nota', text: 'Nicio masă din poză nu se potrivește.' })])); return; }
     const potrivite = toateRetetele()
       .filter(r => !doarMasa || r.masa === idMasa)
       .filter(r => { const t = textCautareReteta(r); return cuvinte.every(c => t.includes(c)); })
       .sort((a, b) => (estePreferata(b.id) - estePreferata(a.id)) || a.nume.localeCompare(b.nume, 'ro'));
-    lista.replaceChildren(...(potrivite.length ? potrivite.slice(0, 80).map(r => {
+    lista.replaceChildren(...randuriPoza, ...(potrivite.length || randuriPoza.length ? potrivite.slice(0, 80).map(r => {
       const v = valoriPortie(r, indexNutritie);
       return el('button', { type: 'button', class: 'selector-reteta', onclick: () => d.inchide(() => (direct
         ? adaugaRetetaInZi(r, { masa: idMasa, portii: 1, data }).then(dupaAdaugareRapida)
@@ -975,7 +988,9 @@ async function deschideAdaugareRapida({ masa = null, data = null } = {}) {
   let zile = null;
   const rand = (i, detaliu = '') => {
     const v = valoriPlanificateIntrare(i);
+    const mp = i.idMasaPoza && typeof masaPozaDupaId === 'function' ? masaPozaDupaId(i.idMasaPoza) : null;
     return el('button', { type: 'button', class: 'adauga-recent', onclick: () => d.inchide(() => adaugaRecent(i, masaAleasa, ziua)) }, [
+      mp && mp.poza ? imagineMasaPoza(mp, 'adauga-recent-poza') : null,
       el('span', { class: 'adauga-recent-text' }, [el('strong', { text: i.nume }),
         el('span', { class: 'nota', text: `${fmtNr(v.kcal)} kcal${i.idReteta ? ` · ${fmtNumarPortiiZi(i.portii)}` : ''}${detaliu}` })]),
       el('span', { class: 'adauga-recent-plus', 'aria-hidden': 'true' }, [iconita('plus', 'iconita mica')]),
@@ -1011,6 +1026,7 @@ async function adaugaRecent(i, masa, data) {
   const noua = { ...zi, mese: [...zi.mese, copie] };
   try { await salveazaZiNutritie(noua); } catch (err) { console.error(err); notifica(mesajEroareSalvare(err, 'Nu s-a putut adăuga.'), 'eroare'); return; }
   if (data === ziNutritie.data) ziNutritie = noua;
+  if (copie.idMasaPoza && typeof marcheazaMasaPozaFolosita === 'function') marcheazaMasaPozaFolosita(copie.idMasaPoza); // Partea 3: termenul repornește
   notifica(`${i.nume} adăugat la ${numeMasa(masa).toLowerCase()}.`, 'succes', 5000, { text: 'Anulează', onclick: async () => {
     try {
       const acum = await citesteZiNutritie(data);

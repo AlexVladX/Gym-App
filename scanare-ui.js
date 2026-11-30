@@ -418,6 +418,9 @@ async function salveazaScanareInZi() {
   const data = st.data;
   // Istoricul (cu miniatura) se scrie în fundal: masa e deja salvată, dialogul se poate închide imediat.
   if (!scanare.faraPoza && typeof inregistreazaScanareInIstoric === 'function') inregistreazaScanareInIstoric({ intrare, data, blob: scanare.imagine && scanare.imagine.blob, tokeni: scanare.tokeni });
+  // Partea 3: masa scanată rămâne la Rețete → „Din poze” (cu poza), ca s-o poți reface fără o poză nouă.
+  const blobMasa = !scanare.faraPoza && scanare.imagine ? scanare.imagine.blob : null;
+  if (!scanare.faraPoza && typeof salveazaMasaDinPozaDupaScanare === 'function') setTimeout(() => salveazaMasaDinPozaDupaScanare({ intrare, data, blob: blobMasa }), 0);
   inchideScanare();
   notifica(`${intrare.nume}: ${Math.round(intrare.valoriPortie.kcal)} kcal adăugate la ${numeMasa(intrare.masa).toLowerCase()}${data === dataLocala() ? '' : `, ${afiseazaData(data)}`}.`, 'succes', 6000, {
     text: 'Vezi ziua', onclick: () => { dataZiNutritie = data; arataEcran('ecran-nutritie'); arataFilaNutritie('zi'); },
@@ -449,7 +452,10 @@ function deschideIntrareScanata(i, stare = null) {
   if (i.sursa !== 'alimente') {
     (async () => {
       let poza = null;
-      try { poza = pozaPentruIntrare(await toateScanarileIstoric(), i.id); } catch (err) { console.warn(err); }
+      try {
+        const mp = i.idMasaPoza ? await citesteMasaDinPoza(i.idMasaPoza) : null;
+        poza = (mp && mp.poza instanceof Blob ? mp.poza : null) || pozaPentruIntrare(await toateScanarileIstoric(), i.id);
+      } catch (err) { console.warn(err); }
       if (!loculPozei.isConnected) return;
       if (!poza) { loculPozei.replaceChildren(el('p', { class: 'nota nota-mica intrare-fara-poza', text: 'Poza nu mai e păstrată; valorile au rămas.' })); return; }
       urlPoza = URL.createObjectURL(poza);
@@ -501,6 +507,25 @@ async function salveazaIntrareEditata(i, st, d, eroare, elibereaza) {
   } catch (err) { eroare.textContent = err.message; eroare.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
   d.inchide(elibereaza);
   if (!(await scrieIntrareInZi(st.data, noua))) return;
+  // Partea 3: masa are o masă din poză salvată la Rețete → „Actualizezi și masa salvată?”
+  const mp = i.idMasaPoza && typeof citesteMasaDinPoza === 'function' ? await citesteMasaDinPoza(i.idMasaPoza).catch(() => null) : null;
+  if (mp && (noua.nume !== mp.nume || JSON.stringify(noua.scanare.articole) !== JSON.stringify(mp.articole))) {
+    const da = await new Promise(rez => {
+      const dd = deschideDialog({
+        titlu: 'Actualizezi și masa salvată?',
+        text: `„${mp.nume}” e salvată la Rețete → „Din poze”. Pun și acolo varianta de acum, ca data viitoare să pornești de la ea?`,
+        butoane: [
+          buton({ text: 'Doar în ziua asta', tip: 'fantoma', onclick: () => dd.inchide(() => rez(false)) }),
+          buton({ text: 'Da', tip: 'principal', onclick: () => dd.inchide(() => rez(true)) }),
+        ],
+        laAnulare: () => rez(false),
+      });
+    });
+    if (da) {
+      try { await scrieMasaDinPoza(actualizeazaMasaPoza(mp, { nume: noua.nume, articole: noua.scanare.articole }, Date.now(), { folosita: false })); }
+      catch (err) { console.error(err); notifica(mesajEroareSalvare(err, 'Masa salvată nu a putut fi actualizată.'), 'eroare'); }
+    }
+  }
   notifica(`„${noua.nume}” actualizată: ${Math.round(noua.valoriPortie.kcal)} kcal.`, 'succes', 7000, {
     text: 'Anulează', onclick: async () => { if (await scrieIntrareInZi(st.data, i)) notifica('Masa e din nou cum era.', 'info'); },
   });

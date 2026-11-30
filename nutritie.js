@@ -7,7 +7,7 @@ let reteteMele = [];
 let indexNutritie = indexAlimente(ALIMENTE_BAZA);
 const pozeRetetaUrl = new Map(); // id rețetă → URL al pozei tale (object URL)
 let filaNutritie = 'zi';
-const filtreRetete = { cautare: '', masa: '', etichete: new Set(), favorite: false, proprii: false, romanesti: false, sortare: '' };
+const filtreRetete = { cautare: '', masa: '', etichete: new Set(), favorite: false, proprii: false, romanesti: false, sortare: '', dinPoze: false };
 const filtreAlimente = { cautare: '', cat: '', sortare: '' };
 
 // Filtrele de etichete oferite în listă (ordinea contează: cele mai cerute întâi).
@@ -148,9 +148,13 @@ function deseneazaFiltreRetete() {
     ...MESE.map(m => chip(m.nume, filtreRetete.masa === m.id, () => {
       filtreRetete.masa = filtreRetete.masa === m.id ? '' : m.id;
       aplicaFiltreRetete();
-    })));
+    })),
+    // Partea 3: mesele din poze salvate la Rețete
+    ...(filtreRetete.dinPoze || (typeof meseDinPozeCache !== 'undefined' && meseDinPozeCache.length)
+      ? [chip('Din poze', filtreRetete.dinPoze, () => { filtreRetete.dinPoze = !filtreRetete.dinPoze; aplicaFiltreRetete(); })] : []));
   const sort = SORTARI_NUTRITIE.find(o => o.id && o.id === filtreRetete.sortare);
   const active = [
+    filtreRetete.dinPoze && { text: 'Din poze', scoate: () => { filtreRetete.dinPoze = false; aplicaFiltreRetete(); } },
     filtreRetete.favorite && { text: '★ Favorite', scoate: () => { filtreRetete.favorite = false; aplicaFiltreRetete(); } },
     filtreRetete.proprii && { text: 'Ale mele', scoate: () => { filtreRetete.proprii = false; aplicaFiltreRetete(); } },
     filtreRetete.romanesti && { text: 'Românești', scoate: () => { filtreRetete.romanesti = false; aplicaFiltreRetete(); } },
@@ -195,11 +199,11 @@ function deschideFiltreRetete() {
 }
 
 function areFiltreRetete() {
-  return Boolean(filtreRetete.cautare || filtreRetete.masa || filtreRetete.etichete.size || filtreRetete.favorite || filtreRetete.proprii || filtreRetete.romanesti || filtreRetete.sortare);
+  return Boolean(filtreRetete.cautare || filtreRetete.masa || filtreRetete.etichete.size || filtreRetete.favorite || filtreRetete.proprii || filtreRetete.romanesti || filtreRetete.sortare || filtreRetete.dinPoze);
 }
 
 function reseteazaFiltreRetete() {
-  Object.assign(filtreRetete, { cautare: '', masa: '', favorite: false, proprii: false, romanesti: false, sortare: '' });
+  Object.assign(filtreRetete, { cautare: '', masa: '', favorite: false, proprii: false, romanesti: false, sortare: '', dinPoze: false });
   filtreRetete.etichete.clear();
   $('retete-cautare').value = '';
   if ($('retete-sortare')) $('retete-sortare').value = '';
@@ -244,11 +248,27 @@ function reteteFiltrate() {
 
 function randeazaRetete() {
   const cuvinte = normalizeazaText(filtreRetete.cautare).split(/\s+/).filter(Boolean);
-  const potrivite = reteteFiltrate();
-  $('retete-numar').textContent = plural(potrivite.length, 'rețetă', 'rețete');
   $('btn-retete-filtre').hidden = !areFiltreRetete();
   const lista = $('retete-lista');
-  if (!potrivite.length) {
+  // Partea 3: „Din poze” arată doar mesele din poze (cu masa și căutarea alese); căutarea le găsește și printre rețete.
+  const mesePoza = typeof meseDinPozeFiltrate === 'function' && (filtreRetete.dinPoze || cuvinte.length)
+    ? meseDinPozeFiltrate({ masa: filtreRetete.masa, cautare: filtreRetete.cautare }) : [];
+  if (filtreRetete.dinPoze) {
+    $('retete-numar').textContent = plural(mesePoza.length, 'masă din poză', 'mese din poze');
+    if (!mesePoza.length) {
+      lista.replaceChildren(stareGoala({ icon: 'camera', titlu: 'Nicio masă din poză',
+        text: filtreRetete.cautare || filtreRetete.masa ? 'Nicio masă din poză nu se potrivește. Caută altfel sau scoate filtrul de masă.'
+          : 'Când scanezi o masă și o salvezi în zi, rămâne aici cu poza ta, ca s-o poți reface fără o poză nouă. Se păstrează 6 luni de la ultima folosire.',
+        actiune: buton({ text: 'Fotografiază o masă', icon: 'camera', tip: 'principal', onclick: () => deschideScanare() }) }));
+      return;
+    }
+    lista.replaceChildren();
+    deseneazaPeBucati(lista, mesePoza.map(m => () => cardMasaPoza(m)), 30);
+    return;
+  }
+  const potrivite = reteteFiltrate();
+  $('retete-numar').textContent = plural(potrivite.length, 'rețetă', 'rețete') + (mesePoza.length ? ` · ${plural(mesePoza.length, 'masă din poză', 'mese din poze')}` : '');
+  if (!potrivite.length && !mesePoza.length) {
     const doarFavorite = filtreRetete.favorite && !filtreRetete.cautare && !filtreRetete.masa && !filtreRetete.etichete.size && !filtreRetete.proprii;
     const doarProprii = filtreRetete.proprii && !filtreRetete.cautare && !filtreRetete.masa && !filtreRetete.etichete.size && !filtreRetete.favorite;
     lista.replaceChildren(stareGoala({
@@ -267,6 +287,11 @@ function randeazaRetete() {
   const cuTitluri = !filtreRetete.masa && !cuvinte.length && !filtreRetete.sortare;
   // Cardurile (cu poză) se creează pe bucăți, pe măsură ce derulezi (189 de rețete).
   const fabrici = [];
+  if (mesePoza.length) {
+    fabrici.push(() => el('h3', { class: 'lista-titlu grila-titlu', text: 'Din poze' }));
+    for (const m of mesePoza.slice(0, 12)) fabrici.push(() => cardMasaPoza(m));
+    if (potrivite.length) fabrici.push(() => el('h3', { class: 'lista-titlu grila-titlu', text: 'Rețete' }));
+  }
   let masa = null;
   for (const { r, info } of potrivite) {
     if (cuTitluri && r.masa !== masa) {
@@ -882,7 +907,7 @@ function deschideEditorAliment(a, { copie = false, numeSugerat = '' } = {}) {
       if (!(v[k] >= 0 && v[k] <= max)) { arata(`${nm} trebuie să fie un număr între 0 și ${max}.`); return; }
     }
     if (v.proteine + v.carbohidrati + v.grasimi > 100.5) { arata('Proteinele, carbohidrații și grăsimile adunate nu pot depăși 100 g la 100 g de aliment.'); return; }
-    if (v.fibre > v.carbohidrati + 0.5) { arata('Fibrele fac parte din carbohidrați: nu pot fi mai multe decât carbohidrații.'); return; }
+    // Fibrele pot depăși carbohidrații: pe etichetele din UE carbohidrații se trec fără fibre.
     const bg = citeste(bucGrame);
     const unitate = bucUnitate.value.trim();
     if ((unitate && !(bg > 0)) || (!unitate && bucGrame.value !== '')) { arata('Pentru unitate scrie și numele (ex. felie), și câte grame are.'); return; }

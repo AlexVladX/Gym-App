@@ -4,7 +4,7 @@
 const NUME_COLECTIE = {
   sesiuni: 'Antrenament', masuratori: 'Măsurătoare', rutine: 'Rutină', poze: 'Poză de progres', exercitii: 'Exercițiu',
   alimente: 'Aliment propriu', retete: 'Rețetă proprie', pozeRetete: 'Poza unei rețete', zileNutritie: 'Zi de nutriție',
-  planuriNutritie: 'Plan de mese', listeCumparaturi: 'Listă de cumpărături', setari: 'Setări',
+  planuriNutritie: 'Plan de mese', listeCumparaturi: 'Listă de cumpărături', meseDinPoze: 'Masă din poză', setari: 'Setări',
 };
 
 function textUltimaSincronizare() {

@@ -238,6 +238,8 @@ function curataIntrareMasa(i) {
     if (sc) rez.scanare = sc; else delete rez.scanare;
   }
   if ('ora' in i && !(typeof i.ora === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(i.ora))) delete rez.ora;
+  // Partea 3: legătura cu masa din poză salvată la Rețete (de acolo vine poza în „Ziua mea”).
+  if ('idMasaPoza' in i && !(typeof i.idMasaPoza === 'string' && /^mp-[A-Za-z0-9-]{1,60}$/.test(i.idMasaPoza))) delete rez.idMasaPoza;
   if (stare === 'partial') {
     const p = Number(i.portiiMancate);
     if (p > 0 && p < portii) rez.portiiMancate = p; else { rez.stare = 'neinceput'; delete rez.portiiMancate; }

@@ -11,7 +11,8 @@
 
 // Ce se sincronizează. „cheie”: câmpul care identifică înregistrarea în cloud (același pe toate dispozitivele).
 // „local”: cheia numerică dată de telefon (diferă de la un dispozitiv la altul, deci nu pleacă în cloud).
-// „fisier”: câmpul cu imaginea (Blob), care merge separat, în spațiul privat de fișiere.
+// „fisier”: câmpul cu imaginea (Blob), care merge separat, în spațiul privat de fișiere; „fisierOptional”: înregistrarea
+// se sincronizează și fără imagine.
 // Nu se sincronizează: ciorna (antrenamentul în curs, ține de telefon), coșul, copiile automate locale, meta.
 const COLECTII_SINCRON = [
   { colectie: 'sesiuni', store: 'sesiuni', cheie: 'uid', local: 'id' },
@@ -25,6 +26,8 @@ const COLECTII_SINCRON = [
   { colectie: 'zileNutritie', store: 'zileNutritie', cheie: 'data' },
   { colectie: 'planuriNutritie', store: 'planuriNutritie', cheie: 'id' },
   { colectie: 'listeCumparaturi', store: 'listeCumparaturi', cheie: 'id' },
+  // Partea 3: mesele din poze, cu poza lor (opțională: o masă poate fi salvată și fără poză).
+  { colectie: 'meseDinPoze', store: 'meseDinPoze', cheie: 'id', fisier: 'poza', fisierOptional: true },
   { colectie: 'setari', store: null, cheie: null },
 ];
 const DEF_SINCRON = Object.fromEntries(COLECTII_SINCRON.map(d => [d.colectie, d]));

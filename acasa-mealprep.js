@@ -29,6 +29,8 @@ async function randeazaAcasaMasa() {
     cardAziMasa(ziAzi, tinte),
     dataVerificare ? cardVerificareNecesar(dataVerificare) : null,
     cardMeseleZilei(ziAzi),
+    // Partea 3: o notă discretă dacă mese din poze expiră săptămâna asta
+    typeof notaExpirareMeseDinPoze === 'function' ? notaExpirareMeseDinPoze() : null,
     cardCafeaAcasa(ziAzi),
     cardSaptamanaMasa(zile, zileSapt, tinte, azi),
     cardReteteRapide(),
