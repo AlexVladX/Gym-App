@@ -242,4 +242,15 @@ module.exports = [
     pasi: ['Taie carnea și legumele fâșii.', 'Călește carnea la foc mare 3 minute; scoate-o.',
       'Călește ardeii și ceapa cu condimentele 5 minute; pune carnea înapoi.', 'Stropește cu lămâie și servește în lipii.'],
   },
+  {
+    id: 'ci-pui-gratar-salata', nume: 'Piept de pui la grătar cu salată',
+    descriere: 'Piept de pui marinat cu lămâie și usturoi, la grătar, cu salată de roșii, castraveți și ardei și o felie de pâine.',
+    timpPregatire: 15, timpGatire: 15, timp: 30, portii: 2, dificultate: 'usor', vas: 'farfurie', etichete: [],
+    ingrediente: [['pui-piept', 400], ['lamaie', 20], ['usturoi', 5], ['ulei-masline', 20], ['oregano', 1], ['salata', 100], ['rosii', 250],
+      ['castravete', 200], ['ardei-rosu', 100], ['ceapa', 40], ['otet', 10], ['paine-integrala', 64], ['sare', 5], ['piper', 1]],
+    gatit: { greutateGatita: 1080, nota: 'Estimare: puiul pierde ≈25% la grătar; salata se mănâncă crudă.' },
+    pasi: ['Taie pieptul în felii groase și marinează-l 10 minute cu lămâie, usturoi, jumătate din ulei, oregano, sare și piper.',
+      'Frige-l pe grătar sau tigaie-grill, 5–6 minute pe fiecare parte.',
+      'Taie legumele și amestecă-le cu restul de ulei, oțet și sare. Servește cu pâinea.'],
+  },
 ];

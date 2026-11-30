@@ -27,6 +27,7 @@ module.exports = [
     { buc: [112, 'conservă', 'conserve'] }],
   ['cod', 'Cod', '15015', 'carne', 'peste', '#F2EDE4', ['peste'], 'peste'],
   ['pastrav', 'Păstrăv', '15240', 'carne', 'peste', '#E7B29A', ['peste'], 'peste'],
+  ['crap', 'Crap', '15008', 'carne', 'peste', '#C9A27E', ['peste'], 'peste'],
   ['tilapia', 'Tilapia', '15261', 'carne', 'peste', '#F3E9DD', ['peste'], 'peste'],
   ['macrou', 'Macrou', '15046', 'carne', 'peste', '#B8B2A6', ['peste'], 'peste'],
   ['sardine', 'Sardine în ulei (conservă, scurse)', '15088', 'carne', 'peste', '#9C9A92', ['peste'], 'peste'],
@@ -47,6 +48,7 @@ module.exports = [
   ['vita-rasol', 'Rasol de vită (fluier)', '13227', 'carne', 'carne', '#9A5040', [], 'carne', { nota: 'Cantitatea din rețete e carnea fără os.' }],
   ['burta-vita', 'Burtă de vită', '13341', 'carne', 'fasii', '#EDE4D3', [], 'carne'],
   ['ficat-miel', 'Ficat de miel', '17199', 'carne', 'carne', '#7A3030', [], 'carne'],
+  ['ficat-pui', 'Ficăței de pui', '05027', 'carne', 'carne', '#8A3A32', [], 'carne'],
 
   // ---------- Lactate și ouă ----------
   ['ou', 'Ouă', '01123', 'lactate', 'ou', '#F6C744', ['oua'], 'oua', { buc: [50, 'ou', 'ouă'] }],

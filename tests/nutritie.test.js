@@ -13,10 +13,9 @@ const path = require('node:path');
 const idx = c.indexAlimente(ALIMENTE_BAZA);
 const aproape = (x, y, eps = 1e-6) => assert.ok(Math.abs(x - y) < eps, `${x} ≠ ${y}`);
 
-test('biblioteca: cele 150 de rețete inițiale (30 pe masă) plus cele românești, cu toate câmpurile', () => {
-  const ro = RETETE_BAZA.filter(r => r.id.startsWith('ro-'));
-  assert.equal(RETETE_BAZA.length, 150 + ro.length);
-  for (const m of c.MESE) assert.equal(RETETE_BAZA.filter(r => r.masa === m.id && !r.id.startsWith('ro-')).length, 30, m.id);
+test('biblioteca: cel puțin 30 de rețete pe fiecare masă (plus cele românești), cu toate câmpurile', () => {
+  for (const m of c.MESE) assert.ok(RETETE_BAZA.filter(r => r.masa === m.id && !r.id.startsWith('ro-')).length >= 30, m.id);
+  assert.ok(RETETE_BAZA.filter(r => r.id.startsWith('ro-')).length >= 40);
   assert.equal(new Set(RETETE_BAZA.map(r => r.id)).size, RETETE_BAZA.length);
   assert.equal(new Set(RETETE_BAZA.map(r => r.nume.toLowerCase())).size, RETETE_BAZA.length);
   for (const r of RETETE_BAZA) {
