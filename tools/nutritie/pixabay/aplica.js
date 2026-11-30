@@ -24,8 +24,11 @@ async function main() {
     const [p] = await apiPixabay({ id: idPixabay });
     if (!p) { console.log(`sar peste ${idReteta}: poza ${idPixabay} nu mai există pe Pixabay`); continue; }
     const brut = await descarca(p.largeImageURL);
-    await sharp(brut).rotate().resize(800, 600, { fit: 'cover', position: sharp.strategy.attention })
-      .webp({ quality: 80 }).toFile(path.join(RADACINA, 'foto-retete', `${idReteta}.webp`));
+    // WebP calitate 80; dacă fișierul trece de 140 KB (testele cer sub 150 KB), scade calitatea până încape.
+    const decupat = await sharp(brut).rotate().resize(800, 600, { fit: 'cover', position: sharp.strategy.attention }).toBuffer();
+    let calitate = 80, webp;
+    do { webp = await sharp(decupat).webp({ quality: calitate }).toBuffer(); calitate -= 5; } while (webp.length > 140 * 1024 && calitate >= 20);
+    fs.writeFileSync(path.join(RADACINA, 'foto-retete', `${idReteta}.webp`), webp);
     linii.push(`  ${JSON.stringify(idReteta)}: ${JSON.stringify(intrareFoto(p))},`);
     folosite.add(idPixabay);
     console.log(`${idReteta}: poza ${idPixabay} (${p.user})`);
